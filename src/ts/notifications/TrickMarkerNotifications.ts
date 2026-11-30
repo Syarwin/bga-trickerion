@@ -1,6 +1,8 @@
+import { board } from '../Board';
 import { meeples } from '../Meeples';
 import { formatIcon } from '../format';
 import { bga } from '../framework/utils';
+import { getAnimationManager } from '../libLoader';
 import { staticData } from '../staticData';
 
 function _trickNameForMarker(tm: TrickMarker, gamedatas: TrickerionGamedatas): string {
@@ -17,27 +19,25 @@ export class TrickMarkerNotifications {
   constructor() {}
 
   async notif_trickMarkerAddedToPerformance(args: TrickMarkerAddedToPerformanceArgs) {
-    this._placeTrickMarker(args.trickMarker, args.performance.id, args.slotId);
+    this._placeTrickMarker(args.trickMarker);
   }
 
   async notif_trickMarkerMovedToPerformance(args: TrickMarkerMovedToPerformanceArgs) {
-    this._placeTrickMarker(args.trickMarker, args.performance.id, args.slotId);
+    this._placeTrickMarker(args.trickMarker);
   }
 
-  private _placeTrickMarker(tm: TrickMarker, performanceId: number, slotId: string) {
-    const oldEl = $(`meeple-${tm.type}-${tm.id}`);
+  private async _placeTrickMarker(tm: TrickMarker) {
+    const oldEl = document.querySelector(`.meeple-trick-marker.preview`);
     if (oldEl) oldEl.remove();
 
-    const perfEl = $(`performance-${performanceId}`);
-    if (perfEl) {
-      const slotEl = perfEl.querySelector(`.trick-marker-slot[data-slotid="${slotId}"]`) as HTMLElement;
-      if (slotEl) {
-        meeples.addMeeple(tm, slotEl);
-        return;
-      }
-    }
-
-    meeples.addMeeple(tm);
+    const meepleEl = $(`meeple-trickMarker-${tm.id}`);
+    const animManager = await board.getAnimationManager();
+    await animManager.slideAndAttach(meepleEl, meeples.getMeepleContainer(tm), {
+      duration: 1200,
+      toPlaceholder: 'off',
+      fromPlaceholder: 'off',
+      preserveScale: true,
+    });
   }
 
   private async _patchTooltip(meepleEl: HTMLElement, tm: TrickMarker) {

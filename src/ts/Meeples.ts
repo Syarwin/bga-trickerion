@@ -330,9 +330,16 @@ export const meeples = {
       );
       return fallback;
     }
+    // Trick marker on performance card
+    if (location === 'scheduled') {
+      const el = document.getElementById(`performance-${meeple.state}`).querySelector(`[data-slotid='${meeple.slotId}']`);
+      if (el) return el as any;
+      console.error(`[Meeples] #trickerion-pending not found for trick marker location ${location}`, meeple);
+      return fallback;
+    }
 
     // Trick marker locations — for other locations, use pending area
-    if (location === 'available' || location === 'scheduled') {
+    if (location === 'available') {
       const el = document.getElementById('trickerion-pending');
       if (el) return el;
       console.error(`[Meeples] #trickerion-pending not found for trick marker location ${location}`, meeple);

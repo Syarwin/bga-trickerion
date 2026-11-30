@@ -45,7 +45,12 @@ import {
   ClientSetupTrickSelectSlot,
   ClientSetupTrickSelectDirection,
 } from './states/SetupTrick';
-import { Reschedule } from './states/Reschedule';
+import {
+  Reschedule,
+  ClientRescheduleSelectPerformance,
+  ClientRescheduleSelectSlot,
+  ClientRescheduleSelectDirection,
+} from './states/Reschedule';
 import { Performance } from './states/Performance';
 import { board } from './Board';
 import notifications from './notifications';
@@ -107,6 +112,9 @@ export class Game {
     this.bga.states.register('client_setupTrickSelectSlot', new ClientSetupTrickSelectSlot(this, bga));
     this.bga.states.register('client_setupTrickSelectDirection', new ClientSetupTrickSelectDirection(this, bga));
     this.bga.states.register('Reschedule', new Reschedule(this, bga));
+    this.bga.states.register('client_rescheduleSelectPerformance', new ClientRescheduleSelectPerformance(this, bga));
+    this.bga.states.register('client_rescheduleSelectSlot', new ClientRescheduleSelectSlot(this, bga));
+    this.bga.states.register('client_rescheduleSelectDirection', new ClientRescheduleSelectDirection(this, bga));
     this.bga.states.register('FortuneTelling', new FortuneTelling(this, bga));
     this.bga.states.register('FinishSetup', new FinishSetup(this, bga));
     this.bga.states.register('PlaceCharacters', new PlaceCharacters(this, bga));
