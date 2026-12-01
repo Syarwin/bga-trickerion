@@ -536,8 +536,8 @@ export const isNode = (node: any): node is Node => {
 
 export const clearPossible = () => {
   detachAll();
-  document.querySelectorAll('.selected, .selectable, .unselectable, .highlighted').forEach((el) => {
-    el.classList.remove('selected', 'selectable', 'unselectable', 'highlighted');
+  document.querySelectorAll('.selected, .selectable, .unselectable, .highlighted, .selected-for-reschedule').forEach((el) => {
+    el.classList.remove('selected', 'selectable', 'unselectable', 'highlighted', 'selected-for-reschedule');
   });
 };
 

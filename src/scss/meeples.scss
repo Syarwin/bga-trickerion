@@ -65,6 +65,24 @@
         scale: 1.1;
       }
     }
+
+    &.selected-for-reschedule {
+      opacity: 0.5;
+    }
+
+    transition: rotate 0.6s;
+    &[data-rotation="0"] {
+      rotate: 0deg;
+    }
+    &[data-rotation="1"] {
+      rotate: 90deg;
+    }
+    &[data-rotation="2"] {
+      rotate: 180deg;
+    }
+    &[data-rotation="3"] {
+      rotate: 270deg;
+    }
   }
 }
 

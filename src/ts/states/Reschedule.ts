@@ -20,7 +20,7 @@ export class Reschedule extends State {
     args.availableTrickMarkers.forEach((tm) => {
       const meepleEl = $(`meeple-trickMarker-${tm.id}`);
       onClick(meepleEl, () => {
-        // meepleEl.classList.add('selected-for-reschedule');
+        meepleEl.classList.add('selected-for-reschedule');
         this.bga.states.setClientState('client_rescheduleSelectPerformance', {
           descriptionmyturn: _('Select a performance for the trick marker'),
           args: {
@@ -125,7 +125,7 @@ export class ClientRescheduleSelectDirection extends State {
         `${dirIcon} ${shardLabel}`,
         () => {
           this._selectedLink = link;
-          this._updatePreviewRotation(slotEl, args.selectedTrickMarker, link.direction);
+          this._updatePreviewRotation(slotEl, link.direction);
         },
         { id: `btnDir${link.direction}` }
       );
@@ -144,14 +144,15 @@ export class ClientRescheduleSelectDirection extends State {
 
     // Create preview at the slot
     this._selectedLink = args.slotLinks[0];
-    this._createPreview(slotEl, args.selectedTrickMarker, this._selectedLink.direction);
+    this._createPreview(slotEl, args.selectedTrickMarker);
+    this._updatePreviewRotation(slotEl, this._selectedLink.direction);
   }
 
   onLeavingState() {
     this._removePreview();
   }
 
-  private _createPreview(slotEl: HTMLElement, tm: TrickMarker, direction: string) {
+  private _createPreview(slotEl: HTMLElement, tm: TrickMarker) {
     this._removePreview();
 
     const sourceMeepleEl = $(`meeple-trickMarker-${tm.id}`);
@@ -160,7 +161,6 @@ export class ClientRescheduleSelectDirection extends State {
       this._previewMeeple.classList.add('preview');
       slotEl.insertAdjacentElement('beforeend', this._previewMeeple);
     }
-    this._updatePreviewRotation(slotEl, tm, direction);
   }
 
   private _removePreview() {
@@ -170,39 +170,15 @@ export class ClientRescheduleSelectDirection extends State {
     }
   }
 
-  private _updatePreviewRotation(_slotEl: HTMLElement, tm: TrickMarker, direction: string) {
+  private _updatePreviewRotation(_slotEl: HTMLElement, direction: string) {
     if (!this._previewMeeple) return;
 
-    const rotation = this._computeRotation(tm, direction);
-    this._previewMeeple.style.rotate = `${rotation}deg`;
+    const rotation = meeples.computeTrickMarkerRotation('', direction);
+    this._previewMeeple.dataset.rotation = String(rotation);
 
     $('generalactions')
       .querySelectorAll('.selected')
       .forEach((o) => o.classList.remove('selected'));
     $(`btnDir${direction}`).classList.add('selected');
-  }
-
-  private _computeRotation(tm: TrickMarker, direction: string): number {
-    const categoryToCorner: Record<string, number> = {
-      spiritual: 0,
-      mechanical: 1,
-      optical: 2,
-      escape: 3,
-    };
-
-    const directionToTarget: Record<string, number> = {
-      up: 0,
-      right: 1,
-      down: 2,
-      left: 3,
-    };
-
-    const cornerIndex = categoryToCorner[tm.topTrickCategory ?? ''] ?? 0;
-    const targetIndex = directionToTarget[direction] ?? 0;
-
-    const baseRotation = -90;
-    const additionalRotation = (targetIndex - cornerIndex) * 90;
-
-    return baseRotation + additionalRotation;
   }
 }

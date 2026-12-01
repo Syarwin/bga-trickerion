@@ -31,13 +31,20 @@ export class TrickMarkerNotifications {
     if (oldEl) oldEl.remove();
 
     const meepleEl = $(`meeple-trickMarker-${tm.id}`);
+    meepleEl.classList.remove('selected-for-reschedule');
+
     const animManager = await board.getAnimationManager();
     await animManager.slideAndAttach(meepleEl, meeples.getMeepleContainer(tm), {
       duration: 1200,
       toPlaceholder: 'off',
       fromPlaceholder: 'off',
-      preserveScale: true,
     });
+
+    meepleEl.offsetHeight;
+
+    // Set rotation based on topTrickCategory and direction
+    const rotation = meeples.computeTrickMarkerRotation(tm.topTrickCategory);
+    meepleEl.dataset.rotation = String(rotation);
   }
 
   private async _patchTooltip(meepleEl: HTMLElement, tm: TrickMarker) {

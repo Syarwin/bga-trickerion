@@ -12,7 +12,44 @@ import { addCustomTooltip, getColorName } from './framework/utils';
 /** Player id → color hex, populated by init() */
 let _playerColors: Record<number, string> = {};
 
+/**
+ * Maps topTrickCategory and direction to rotation in degrees.
+ * This matches the formula used in SetupTrick and Reschedule states.
+ */
+function _computeTrickMarkerRotation(topTrickCategory: string, direction: string = 'up'): number {
+  const categoryToCorner: Record<string, number> = {
+    spiritual: -1,
+    mechanical: 0,
+    optical: 1,
+    escape: 2,
+  };
+
+  const directionToTarget: Record<string, number> = {
+    up: 0,
+    right: 1,
+    down: 2,
+    left: 3,
+  };
+
+  const cornerIndex = categoryToCorner[topTrickCategory] ?? 0;
+  const targetIndex = directionToTarget[direction] ?? 0;
+
+  const baseRotation = -1;
+  const additionalRotation = targetIndex - cornerIndex;
+
+  return (baseRotation + additionalRotation + 8) % 4;
+}
+
 export const meeples = {
+  /**
+   * Compute rotation for a trick marker based on its topTrickCategory and direction.
+   * @param topTrickCategory The top trick category of the marker
+   * @param direction The direction the marker is pointing (default: 'up')
+   */
+  computeTrickMarkerRotation(topTrickCategory: string, direction: string = 'up'): number {
+    return _computeTrickMarkerRotation(topTrickCategory, direction);
+  },
+
   /**
    * Initialize all meeples from gamedatas.
    * Called from board.init() after the DOM is built.
@@ -126,12 +163,19 @@ export const meeples = {
     let cssClass: string;
     let count: number | undefined;
     let tooltip: string;
+    let dataRotation = '';
 
     if ('suit' in meeple) {
       // TrickMarker
       const colorHex = _playerColors[meeple.playerId] ?? '';
       cssClass = `meeple-trick-marker-${getColorName(colorHex)}-${meeple.suit}  meeple-trick-marker`;
       tooltip = 'Trick marker (TODO)';
+      // Compute rotation from topTrickCategory (default direction: up)
+      const topTrickCategory = (meeple as TrickMarker).topTrickCategory;
+      if (topTrickCategory) {
+        const rotation = meeples.computeTrickMarkerRotation(topTrickCategory);
+        dataRotation = ` data-rotation="${rotation}" style="--meeple-rotation: ${rotation}deg;"`;
+      }
     } else if ('count' in meeple) {
       // Component
       cssClass = `meeple-component-${meeple.type}  meeple-component`;
@@ -146,7 +190,7 @@ export const meeples = {
 
     const dataAttr = count !== undefined && count > 0 ? ` data-count="${count}"` : '';
     return {
-      html: `<div id='meeple-${meeple.type}-${meeple.id}' class="trickerion-meeple ${cssClass}"${dataAttr}></div>`,
+      html: `<div id='meeple-${meeple.type}-${meeple.id}' class="trickerion-meeple ${cssClass}"${dataAttr}${dataRotation}></div>`,
       tooltip,
     };
   },
