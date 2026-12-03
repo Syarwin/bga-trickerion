@@ -6,6 +6,27 @@ import { CloseAction, Modal } from './framework/Modal.js';
 const TRICK_CATEGORIES = ['mechanical', 'spiritual', 'escape', 'optical'] as const;
 type TrickCategory = (typeof TRICK_CATEGORIES)[number];
 
+const TOOLTIP_STRIPPED_CLASSES = ['selected', 'selectable', 'unselectable', 'highlighted', 'selected-for-reschedule', 'tooltipable'];
+
+/**
+ * Dynamic tooltip content: a copy of the card as it is currently displayed (with trick markers, owner color, ...).
+ * Falls back to the static template if the card isn't in the DOM.
+ */
+const liveCardTooltip = (id: string, fallback: () => string) => () => {
+  const elt = $(id);
+  if (!elt) return fallback();
+
+  const clone = elt.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll('[role=tooltip], .help-marker').forEach((node) => node.remove());
+  [clone, ...clone.querySelectorAll<HTMLElement>('*')].forEach((node) => {
+    node.removeAttribute('id');
+    node.classList.remove(...TOOLTIP_STRIPPED_CLASSES);
+  });
+  clone.id = `tooltip-${id}`;
+  clone.classList.add('tooltip');
+  return clone.outerHTML;
+};
+
 export const cards = {
   gamedatas: {},
   _deckModal: null,
@@ -29,7 +50,11 @@ export const cards = {
     card = Object.assign(card, staticData.performances[card.type]);
     let prefixId = prefix == '' ? '' : `${prefix}-`;
     if (prefix != 'tooltip') {
-      registerCustomTooltip(this.tplPerformanceCard(card, 'tooltip'), `${prefixId}performance-${card.id}`);
+      const id = `${prefixId}performance-${card.id}`;
+      registerCustomTooltip(
+        liveCardTooltip(id, () => this.tplPerformanceCard(card, 'tooltip')),
+        id
+      );
     }
 
     let slots = '';
@@ -279,7 +304,11 @@ export const cards = {
     card = Object.assign(card, staticData.tricks[card.type]);
     let prefixId = prefix == '' ? '' : `${prefix}-`;
     if (prefix != 'tooltip') {
-      registerCustomTooltip(this.tplTrickCard(card, 'tooltip'), `${prefixId}trick-${card.id}`);
+      const id = `${prefixId}trick-${card.id}`;
+      registerCustomTooltip(
+        liveCardTooltip(id, () => this.tplTrickCard(card, 'tooltip')),
+        id
+      );
     }
 
     let componentsHTML = '';
