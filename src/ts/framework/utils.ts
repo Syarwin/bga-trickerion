@@ -22,9 +22,14 @@ export const getColorName = (hex: string): string => {
 let isDebug = window.location.host == 'studio.boardgamearena.com' || window.location.hash.indexOf('debug') > -1;
 export const debug: (message: string, data: any) => void = isDebug ? console.info.bind(console) : function () {};
 
-let registeredCustomTooltips: { [key: string]: string } = {};
+export type TooltipContent = string | (() => string);
+type CustomTooltipConfig = { delay?: number; forceRecreate?: boolean };
+
+declare const dijit: any;
+
+let registeredCustomTooltips: { [key: string]: TooltipContent } = {};
 let customTooltipIdCounter = 0;
-export const registerCustomTooltip = (html: string, id = null) => {
+export const registerCustomTooltip = (html: TooltipContent, id = null) => {
   id = id || 'tooltipable-' + customTooltipIdCounter++;
   registeredCustomTooltips[id] = html;
   return id;
@@ -32,37 +37,125 @@ export const registerCustomTooltip = (html: string, id = null) => {
 export const attachRegisteredTooltips = () => {
   Object.keys(registeredCustomTooltips).forEach((id) => {
     if ($(id)) {
-      addCustomTooltip($(id), registeredCustomTooltips[id]);
+      addCustomTooltip($(id), registeredCustomTooltips[id], { forceRecreate: true });
     }
   });
   registeredCustomTooltips = {};
 };
 
-let openingTooltip = null;
-export const addCustomTooltip = (elt: HTMLElement, html: string | (() => string)) => {
-  if (gamegui === null) {
-    let tooltip = document.createElement('div');
+const resolveTooltipContent = (html: TooltipContent) => (typeof html === 'function' ? html() : html);
 
-    tooltip.setAttribute('role', 'tooltip');
-    tooltip.setAttribute('inert', 'true');
-    tooltip.innerHTML = typeof html == 'function' ? html() : html;
+// iOS emulates no hover on long press (Android does, natively) -> long-press tooltips are iOS-only
+const isIOS =
+  /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (isIOS) {
+  document.documentElement.classList.add('ios-touch');
+  // Any new touch closes a tooltip opened by long press
+  document.addEventListener('touchstart', () => closeCurrentTooltip(), { capture: true, passive: true });
+}
 
-    elt.appendChild(tooltip);
-
-    elt.addEventListener('mouseenter', (e) => {
-      if (openingTooltip) clearTimeout(openingTooltip);
-      const tooltip = (e.target as HTMLElement).querySelector('[role=tooltip]');
-      openingTooltip = setTimeout(() => tooltip.classList.add('active'), 500);
-    });
-    elt.addEventListener('mouseleave', (e) => {
-      const tooltip = (e.target as HTMLElement).querySelector('[role=tooltip]');
-      tooltip.classList.remove('active');
-      if (openingTooltip) clearTimeout(openingTooltip);
-    });
-  } else {
-    if (elt.id === '') elt.id = 'tooltipable-' + customTooltipIdCounter++;
-    gameui.addTooltipHtml(elt.id, html as any);
+let showTooltipTimeout: ReturnType<typeof setTimeout> = null;
+let displayedTooltip: any = null;
+export const closeCurrentTooltip = () => {
+  if (showTooltipTimeout != null) clearTimeout(showTooltipTimeout);
+  if (displayedTooltip != null) {
+    displayedTooltip.close();
+    displayedTooltip = null;
   }
+};
+
+/**
+ * Attach a tooltip to an element.
+ * `html` can be a function: it is called each time the tooltip opens, so the content is always up to date.
+ * Calling it again on the same element only swaps the content, unless `forceRecreate` is set.
+ */
+export const addCustomTooltip = (elt: HTMLElement, html: TooltipContent, config: CustomTooltipConfig = {}) => {
+  config = { delay: 400, forceRecreate: false, ...config };
+
+  if (gamegui === null) {
+    addLocalTooltip(elt, html, config);
+    return;
+  }
+
+  if (elt.id === '') elt.id = 'tooltipable-' + customTooltipIdCounter++;
+  const id = elt.id;
+  const tooltips = (gamegui as any).tooltips;
+  const getContent = () => resolveTooltipContent(html);
+
+  if (tooltips[id] && !config.forceRecreate) {
+    tooltips[id].getContent = getContent;
+    return;
+  }
+  if (tooltips[id]) tooltips[id].destroy();
+
+  const tooltip = new dijit.Tooltip({
+    getContent,
+    position: (gamegui as any).defaultTooltipPosition,
+    showDelay: config.delay,
+  });
+  tooltips[id] = tooltip;
+  elt.classList.add('tooltipable');
+
+  elt.addEventListener('click', () => tooltip.close());
+  elt.addEventListener('mouseenter', (evt) => {
+    evt.stopPropagation();
+    if (showTooltipTimeout != null) clearTimeout(showTooltipTimeout);
+    showTooltipTimeout = setTimeout(() => {
+      if ($(id)) {
+        tooltip.open($(id));
+        displayedTooltip = tooltip;
+      }
+    }, config.delay);
+  });
+  elt.addEventListener('mouseleave', (evt) => {
+    evt.stopPropagation();
+    tooltip.close();
+    if (showTooltipTimeout != null) clearTimeout(showTooltipTimeout);
+  });
+
+  if (isIOS) addIOSLongPress(elt, tooltip);
+};
+
+// iOS: replay touch as hover so a long press opens the tooltip through the handlers above
+const addIOSLongPress = (elt: HTMLElement, tooltip: any) => {
+  elt.addEventListener(
+    'touchstart',
+    (evt: TouchEvent & { _tooltipTouch?: boolean }) => {
+      if (evt._tooltipTouch) return; // innermost tooltipable only
+      evt._tooltipTouch = true;
+      elt.dispatchEvent(new MouseEvent('mouseover', { bubbles: false }));
+    },
+    { passive: true }
+  );
+  elt.addEventListener('touchmove', () => elt.dispatchEvent(new MouseEvent('mouseout', { bubbles: false })), { passive: true });
+  elt.addEventListener('touchend', (evt) => {
+    if (tooltip.state == 'SHOWING') evt.preventDefault(); // long press: keep it open, swallow the click
+    else elt.dispatchEvent(new MouseEvent('mouseout', { bubbles: false })); // short tap: cancel the pending open
+  });
+};
+
+// Local dev (no BGA framework): plain DOM tooltip, content re-rendered on each hover
+const addLocalTooltip = (elt: HTMLElement, html: TooltipContent, config: CustomTooltipConfig) => {
+  let tooltip = elt.querySelector<HTMLElement>(':scope > [role=tooltip]');
+  (elt as any)._tooltipContent = html;
+  if (tooltip) return;
+
+  tooltip = document.createElement('div');
+  tooltip.setAttribute('role', 'tooltip');
+  tooltip.setAttribute('inert', 'true');
+  elt.appendChild(tooltip);
+
+  elt.addEventListener('mouseenter', () => {
+    if (showTooltipTimeout != null) clearTimeout(showTooltipTimeout);
+    showTooltipTimeout = setTimeout(() => {
+      tooltip.innerHTML = resolveTooltipContent((elt as any)._tooltipContent);
+      tooltip.classList.add('active');
+    }, config.delay);
+  });
+  elt.addEventListener('mouseleave', () => {
+    tooltip.classList.remove('active');
+    if (showTooltipTimeout != null) clearTimeout(showTooltipTimeout);
+  });
 };
 
 export const getGameTitlePanel = () => {
