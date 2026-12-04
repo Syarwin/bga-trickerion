@@ -141,7 +141,8 @@ class Log extends WithGame
 
     $moveIds = [];
     foreach ($logs as $log) {
-      if (in_array($log['type'], ['step', 'engine'])) {
+      // Marker rows carry no data; 'checkpoint' is only crossed by the Studio debug_undo
+      if (in_array($log['type'], ['step', 'engine', 'checkpoint'])) {
         continue;
       }
 
@@ -218,6 +219,116 @@ class Log extends WithGame
     }
 
     return $moveIds;
+  }
+
+  /**
+   * Debug-only (DebugTrait::debug_undo()): revert boundary for "one move back" — the log id just before
+   * the first row of the most recent move that changed game state. A player action and the
+   * automatic states it cascaded into share one BGA move_id, so each move is taken back as a whole.
+   * Moves that wrote nothing (eg. "done" in a multiactive state) have no rows and are not counted.
+   *
+   * Returns null when there is nothing to take back.
+   */
+  public static function getLastMoveBoundary(): ?int
+  {
+    $last = (new QueryBuilder('log', null, 'id'))
+      ->select(['move_id'])
+      ->whereNotIn('type', ['step', 'checkpoint', 'engine'])
+      ->orderBy('id', 'DESC')
+      ->limit(1)
+      ->get()
+      ->first();
+    if (is_null($last)) {
+      return null;
+    }
+
+    $targetMoveId = (int) $last['move_id'];
+    // Every row of that move goes, including the 'step' row an action writes before its first write
+    $first = (new QueryBuilder('log', null, 'id'))
+      ->select(['id'])
+      ->where('move_id', $targetMoveId)
+      ->orderBy('id', 'ASC')
+      ->limit(1)
+      ->get()
+      ->first();
+
+    return is_null($first) ? null : (int) $first['id'] - 1;
+  }
+
+  /**
+   * Debug-only: the BGA move_id of the first row after $boundary (ie. the first move being taken back).
+   */
+  public static function getFirstMoveIdAfter(int $boundary): ?int
+  {
+    $row = (new QueryBuilder('log', null, 'id'))
+      ->select(['move_id'])
+      ->where('id', '>', $boundary)
+      ->orderBy('id', 'ASC')
+      ->limit(1)
+      ->get()
+      ->first();
+    return is_null($row) ? null : (int) $row['move_id'];
+  }
+
+  /**
+   * Debug-only: the main state the game was sitting in when move $moveId started, read from BGA's own
+   * gamelog (the 'gameStateChange' notifs it records), plus the multiactive players at that moment.
+   * The undo log only tracks our tables, not BGA's state machine, so this is the only place it survives.
+   *
+   * @return array{id: int, name: ?string, activePlayer: ?int, multiactive: ?int[]}|null
+   */
+  public static function getStateBeforeMove(int $moveId): ?array
+  {
+    $packets = (new QueryBuilder('gamelog', null, 'gamelog_packet_id'))
+      ->where('gamelog_move_id', '<', $moveId)
+      ->orderBy('gamelog_packet_id', 'DESC')
+      ->limit(200)
+      ->get();
+
+    $multiactive = null; // latest multiactive update seen while walking backwards
+    foreach ($packets as $packet) {
+      $notifs = \json_decode($packet['gamelog_notification'], true) ?? [];
+      foreach (array_reverse($notifs) as $notif) {
+        $type = $notif['type'] ?? '';
+        $args = $notif['args'] ?? [];
+        if ($type === 'gameStateMultipleActiveUpdate' && is_null($multiactive)) {
+          $multiactive = array_map('intval', array_values($args));
+        }
+        if ($type === 'gameStateChange' && isset($args['id'])) {
+          return [
+            'id' => (int) $args['id'],
+            'name' => $args['name'] ?? null,
+            'activePlayer' => isset($args['active_player']) ? (int) $args['active_player'] : null,
+            'multiactive' => $multiactive ?? (isset($args['multiactive']) ? array_map('intval', array_values($args['multiactive'])) : null),
+          ];
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Debug-only: re-stamps every row after $boundary with the move just before it. Re-entering a state
+   * replays its onEnteringState, and those rows would otherwise carry the debug call's own move_id — the
+   * next debug_undo would then take back only that replay instead of the real previous move.
+   */
+  public static function mergeIntoPreviousMove(int $boundary): void
+  {
+    $previous = (new QueryBuilder('log', null, 'id'))
+      ->select(['move_id'])
+      ->where('id', '<=', $boundary)
+      ->orderBy('id', 'DESC')
+      ->limit(1)
+      ->get()
+      ->first();
+    if (is_null($previous)) {
+      return;
+    }
+
+    (new QueryBuilder('log', null, 'id'))
+      ->update(['move_id' => (int) $previous['move_id']])
+      ->where('id', '>', $boundary)
+      ->run();
   }
 
   /**

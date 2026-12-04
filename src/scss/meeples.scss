@@ -118,3 +118,17 @@
   min-width: 14px;
   text-align: center;
 }
+
+.trick-marker-tooltip {
+  text-align: center;
+  line-height: 1.6;
+
+  .trick-marker-tooltip-name {
+    font-weight: bold;
+    font-size: 1.1em;
+  }
+
+  .trick-marker-tooltip-yields span {
+    margin-left: 0.4em;
+  }
+}
