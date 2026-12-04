@@ -145,6 +145,9 @@ class MarketRow
   {
     $marketRow = Globals::getMarketRow();
     $previousQuickOrder = $marketRow['quickOrder'];
+    if (is_null($previousQuickOrder)) {
+      return;
+    }
     $marketRow['quickOrder'] = null;
     Globals::setMarketRow($marketRow);
 
