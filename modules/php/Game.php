@@ -24,6 +24,7 @@ use Bga\Games\trickerionlegendsofillusion\Managers\Globals;
 use Bga\Games\trickerionlegendsofillusion\Framework\Db\Log;
 use Bga\Games\trickerionlegendsofillusion\Framework\Db\WithGame;
 use Bga\Games\trickerionlegendsofillusion\Framework\Engine\Engine;
+use Bga\Games\trickerionlegendsofillusion\Core\DebugTrait;
 use Bga\Games\trickerionlegendsofillusion\Framework\TurnOrderManager;
 use Bga\Games\trickerionlegendsofillusion\Managers\Assignments;
 use Bga\Games\trickerionlegendsofillusion\Managers\Characters;
@@ -42,6 +43,8 @@ use Bga\Games\trickerionlegendsofillusion\States\Flow\SetupTurn;
 
 class Game extends \Bga\GameFramework\Table
 {
+  use DebugTrait;
+
   public static $instance = null;
   public static function get(): Game
   {
@@ -219,15 +222,5 @@ class Game extends \Bga\GameFramework\Table
   public function getCurrentPId()
   {
     return $this->getCurrentPlayerId();
-  }
-
-  /**
-   * Example of debug function.
-   * Here, jump to a state you want to test (by default, jump to next player state)
-   * You can trigger it on Studio using the Debug button on the right of the top bar.
-   */
-  public function debug_goToState(int $state = 3)
-  {
-    $this->gamestate->jumpToState($state);
   }
 }
