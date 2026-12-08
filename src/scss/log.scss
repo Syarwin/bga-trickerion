@@ -116,3 +116,19 @@
 .log.cancel.roundedbox {
   background-color: #ef9a9a;
 }
+
+/* Performance card names in the log (format.ts logOverride.performance), tinted after the card art */
+.log-performance {
+  font-weight: bold;
+  cursor: help;
+
+  &[data-theater='riverside_theater'] {
+    color: #9a7400;
+  }
+  &[data-theater='grand_magorian'] {
+    color: #c25a00;
+  }
+  &[data-theater='magnus_pantheon'] {
+    color: #a3122a;
+  }
+}

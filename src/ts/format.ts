@@ -178,8 +178,13 @@ export const logOverride = {
 
     return allDice.join(', ');
   },
+  // Translated name, tinted by theater; Cards.watchLogPerformances binds the card preview on hover
   performance: (args: { performance: Performance }) => {
-    return args.performance.type;
+    const perf = args.performance;
+    const data = staticData.performances[perf?.type];
+    if (!data) return perf?.type ?? 'unknown';
+
+    return `<span class="log-performance" data-performance-id="${perf.id}" data-performance-type="${perf.type}" data-theater="${data.theater}">${_(data.name)}</span>`;
   },
   prophecy: (args: { prophecy: Prophecy }) => {
     return args.prophecy.type;

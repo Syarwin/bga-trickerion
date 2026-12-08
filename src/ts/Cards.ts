@@ -1,10 +1,14 @@
 import { formatIcon, formatString } from './format.js';
 import { staticData } from './staticData.js';
-import { attachRegisteredTooltips, getColorName, getPlayerColor, registerCustomTooltip } from './framework/utils.js';
+import { addCustomTooltip, attachRegisteredTooltips, getColorName, getPlayerColor, registerCustomTooltip } from './framework/utils.js';
 import { CloseAction, Modal } from './framework/Modal.js';
 
 const TRICK_CATEGORIES = ['mechanical', 'spiritual', 'escape', 'optical'] as const;
 type TrickCategory = (typeof TRICK_CATEGORIES)[number];
+
+// What tplPerformanceCard reads: id + type are enough, the rest is filled in from staticData.
+// (A plain object literal can't be a `Performance`, which merges with the DOM's global Performance type.)
+type PerformanceCardData = Pick<Performance, 'id' | 'type' | 'name' | 'theater' | 'slots' | 'bonus'>;
 
 const TOOLTIP_STRIPPED_CLASSES = ['selected', 'selectable', 'unselectable', 'highlighted', 'selected-for-reschedule', 'tooltipable'];
 
@@ -36,6 +40,7 @@ export const cards = {
     this.setupPerformanceCards(gamedatas);
     this.setupTrickCards(gamedatas);
     this.setupAssignmentCards(gamedatas);
+    this.watchLogPerformances();
   },
 
   //////////////////////////////////////////////////////////////////////////
@@ -46,7 +51,7 @@ export const cards = {
   // |_|   \___|_|  |_|  \___/|_|  |_| |_| |_|\__,_|_| |_|\___\___||___/
   //////////////////////////////////////////////////////////////////////////
 
-  tplPerformanceCard(card: Performance, prefix: string = '') {
+  tplPerformanceCard(card: PerformanceCardData, prefix: string = '') {
     card = Object.assign(card, staticData.performances[card.type]);
     let prefixId = prefix == '' ? '' : `${prefix}-`;
     if (prefix != 'tooltip') {
@@ -94,6 +99,32 @@ export const cards = {
 
     $(location).insertAdjacentHTML('beforeend', this.tplPerformanceCard(card));
     attachRegisteredTooltips();
+  },
+
+  /**
+   * Hover preview on performance names in the log (format.ts logOverride.performance wraps them).
+   * An observer rather than a notif hook, as in Robinson Crusoe: it covers live lines, history replay
+   * and the mobile docked log alike. Shows the card as it is on the board now, or the printed card
+   * once it has left the game.
+   */
+  watchLogPerformances() {
+    const bind = (root: ParentNode) => {
+      root.querySelectorAll<HTMLElement>('.log-performance:not([data-tt])').forEach((span) => {
+        span.dataset.tt = '1';
+        const id = Number(span.dataset.performanceId);
+        const type = span.dataset.performanceType;
+        addCustomTooltip(
+          span,
+          liveCardTooltip(`performance-${id}`, () => this.tplPerformanceCard({ id, type }, 'tooltip'))
+        );
+      });
+    };
+    const observer = new MutationObserver(() => bind(document));
+    ['logs', 'dockedlogs'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el, { childList: true, subtree: true });
+    });
+    bind(document);
   },
 
   getPerformanceCardContainer(card: Performance) {
