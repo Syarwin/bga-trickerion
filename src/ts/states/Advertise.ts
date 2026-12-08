@@ -5,9 +5,9 @@ import { formatIcon } from '../format';
  * Advertise visual state.
  *
  * The player optionally pays their initiative in coins to place a poster on the board.
- * Shows the advertise action space highlight + cost with coin icon.
+ * Highlights the player's Initiative Order slot + shows the cost with coin icon.
  * Optional action — player can Skip.
- * After advertising, renders the poster element on the board via notif_advertised.
+ * After advertising, renders the poster on the Initiative Order track via notif_advertised.
  */
 export class Advertise extends State {
   onEnteringState(args: AdvertiseArgs, isCurrentPlayerActive: boolean) {
@@ -17,8 +17,8 @@ export class Advertise extends State {
 
     const cost = args.cost;
 
-    // Highlight the advertise/perfom action space on the theater board
-    const actionEl = document.getElementById('theater-perform');
+    // Highlight the player's Initiative Order slot: the poster goes there, and its number is the cost
+    const actionEl = document.getElementById(`initiative-slot-${cost}`);
     if (actionEl) {
       actionEl.classList.add('selectable');
     }
@@ -45,41 +45,16 @@ export class Advertise extends State {
   }
 
   onLeavingState(_args: AdvertiseArgs, _isCurrentPlayerActive: boolean) {
-    // Remove highlight from advertise action space
-    const actionEl = document.getElementById('theater-perform');
-    if (actionEl) actionEl.classList.remove('selectable');
+    // Remove highlight from the Initiative Order slot
+    document.querySelectorAll('.initiative-slot.selectable').forEach((el) => el.classList.remove('selectable'));
     // clearPossible() is handled by Game.onLeavingState
   }
 
   async notif_advertised(args: AdvertisedArgs) {
-    // A poster was placed on the board.
-    // Use cards.tplMagicianPoster to render the poster element,
-    // then find its container and insert it with a brief animation.
+    // A poster was placed on the Initiative Order track, above the player's marker
     const playerId = args.player_id;
-    const { cards } = await import('../Cards');
-    const { attachRegisteredTooltips } = await import('../framework/utils');
-
-    const html = cards.tplMagicianPoster(args.poster, '');
-    const container = document.getElementById('board-background');
-    if (!container) return;
-
-    // Remove any existing poster for this player
-    const previousPoster = container.querySelector(`.magician-poster[data-player-id="${playerId}"]`);
-    if (previousPoster) previousPoster.remove();
-
-    // Insert with fade-in
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = html;
-    const posterEl = tempDiv.firstElementChild as HTMLElement;
-    if (posterEl) {
-      posterEl.dataset.playerId = String(playerId);
-      posterEl.classList.add('poster-placed');
-      container.appendChild(posterEl);
-      attachRegisteredTooltips();
-
-      // Remove animation class after transition
-      setTimeout(() => posterEl.classList.remove('poster-placed'), 600);
-    }
+    const { board } = await import('../Board');
+    await board.placePoster(args.poster);
 
     // Show poster overlay on magician card
     const magicianCard = document.querySelector(`#magician-board-${playerId} .magician-poster-overlay`);

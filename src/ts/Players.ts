@@ -161,16 +161,16 @@ export class Players {
 
     if (playerIds.length <= 1) return;
 
-    // Sort players by initiative (higher initiative goes first)
+    // Sort players by initiative (initiative 1 = first in turn order)
     playerIds.sort((a, b) => {
       // Current player always comes first
       if (a === currentPlayerId) return -1;
       if (b === currentPlayerId) return 1;
 
-      // Then sort by initiative (descending - higher initiative is better)
+      // Then sort by initiative (ascending - slot 1 plays first)
       const initiativeA = players[a]?.initiative ?? 0;
       const initiativeB = players[b]?.initiative ?? 0;
-      return initiativeB - initiativeA; // Higher initiative first
+      return initiativeA - initiativeB;
     });
 
     // Reorder the player panels in the DOM

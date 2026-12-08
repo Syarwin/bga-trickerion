@@ -1,5 +1,6 @@
 import { bga } from '../framework/utils';
 import { players } from '../Players';
+import { board } from '../Board';
 import { meeples } from '../Meeples';
 import { addCustomTooltip } from '../framework/utils';
 import { getAnimationManager } from '../libLoader';
@@ -8,6 +9,7 @@ import { formatIcon } from '../format';
 export class PlayerNotifications {
   async notif_initiativeAdjusted(args: InitiativeAdjustedArgs) {
     await players.onInitiativeAdjusted(args);
+    await board.moveInitiativeMarkers();
   }
 
   async notif_magicianChosen(args: MagicianChosenArgs) {

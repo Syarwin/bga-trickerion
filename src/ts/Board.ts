@@ -1,7 +1,7 @@
 import { formatIcon, formatString } from './format';
 import { cards } from './Cards';
 import { meeples } from './Meeples';
-import { addCustomTooltip, getCurrentPlayerId } from './framework/utils';
+import { addCustomTooltip, gamegui, getCurrentPlayerId, getPlayers } from './framework/utils';
 import { getAnimationManager } from './libLoader';
 import { dice } from './Dice';
 
@@ -77,6 +77,7 @@ export const board = {
     <div id="trickerion-board-wrapper">
       <div id="trickerion-board" data-dark-alley="${this._isDarkAlley ? 1 : 0}">
         <div id="board-background"></div>
+        <div id="board-initiative"></div>
         <div id="board-downtown"></div>
         <div id="board-market-row"></div>
         <div id="board-theater"></div>
@@ -308,6 +309,10 @@ export const board = {
             </div>`
     );
 
+    ////////////////////
+    // INITIATIVE ORDER TRACK
+    this.setupInitiativeTrack(gamedatas);
+
     // Magician boards
     console.log(gamedatas.characters);
     Object.values(gamedatas.players).forEach((player) => {
@@ -500,6 +505,97 @@ export const board = {
         $(`assignment-slot-${player.id}-apprentice-assistant`).classList.toggle('disabled', !hired);
       }
     });
+  },
+
+  ////////////////////
+  // INITIATIVE ORDER TRACK
+  // Slot N = initiative N (1 = first player). Each slot holds the Player marker, and above it the
+  // Magician Poster when that player Advertised this turn (rulebook: "put the Poster on the slot
+  // above their Player marker"). The slot number is also the Advertise cost in Coins.
+  setupInitiativeTrack(gamedatas: TrickerionGamedatas) {
+    let html = '';
+    for (let slot = 1; slot <= 4; slot++) {
+      // Drawn after the printed track: poster frame with the Advertise plaque, an arch below it,
+      // and the ornate ring holding the Player marker
+      html += `<div id="initiative-slot-${slot}" class="initiative-slot" data-slot="${slot}">
+          <div class="initiative-frame">
+            <div class="initiative-plaque">
+              <div class="initiative-plaque-dome"><div class="slot-advertise-icon"></div></div>
+              <div class="initiative-plaque-cost">${slot}${formatIcon('coin')}<span class="initiative-plaque-arrow">→</span>2${formatIcon('fame')}</div>
+            </div>
+            <div id="initiative-poster-${slot}" class="initiative-poster-holder"></div>
+          </div>
+          <div class="initiative-arch"></div>
+          <div class="initiative-ring">
+            <div id="initiative-marker-${slot}" class="initiative-marker-holder"></div>
+          </div>
+        </div>`;
+    }
+    $('board-initiative').insertAdjacentHTML('beforeend', html);
+
+    for (let slot = 1; slot <= 4; slot++) {
+      addCustomTooltip(
+        $(`initiative-slot-${slot}`),
+        formatString(_('Initiative Order slot ${slot}: Advertise for ${slot} <coin> to gain 2 <fame>.').replaceAll('${slot}', String(slot)))
+      );
+    }
+
+    Object.values(gamedatas.players).forEach((player) => {
+      const holder = $(`initiative-marker-${player.initiative}`);
+      if (!holder) return;
+      holder.insertAdjacentHTML(
+        'beforeend',
+        `<div id="initiative-marker-player-${player.id}" class="initiative-marker" style="background-color:#${player.color}"></div>`
+      );
+    });
+
+    gamedatas.posters.all
+      .filter((poster) => poster.location === 'board')
+      .forEach((poster) => this.placePoster(poster, false));
+  },
+
+  // Slide every Player marker to the slot matching its (already updated) initiative
+  async moveInitiativeMarkers() {
+    const animationManager = await getAnimationManager();
+    const moves = Object.values(getPlayers()).map((player: TrickerionPlayer) => {
+      const marker = $(`initiative-marker-player-${player.id}`);
+      const holder = $(`initiative-marker-${player.initiative}`);
+      if (!marker || !holder || marker.parentElement === holder) return Promise.resolve();
+      return animationManager.slideAndAttach(marker, holder);
+    });
+    await Promise.all(moves);
+  },
+
+  tplInitiativePoster(poster: Poster) {
+    // The poster artwork depends on the owner's Magician
+    const magician = (gamegui.gamedatas as TrickerionGamedatas).magicians.player[poster.playerId];
+    return cards.tplMagicianPoster({ ...poster, type: magician?.type }, '');
+  },
+
+  async placePoster(poster: Poster, animate = true) {
+    const player = getPlayers()[poster.playerId] as TrickerionPlayer;
+    const holder = player ? $(`initiative-poster-${player.initiative}`) : null;
+    if (!holder) return;
+
+    $(`poster-${poster.id}`)?.remove();
+    holder.insertAdjacentHTML('beforeend', this.tplInitiativePoster(poster));
+
+    if (animate) {
+      const animationManager = await getAnimationManager();
+      const posterEl = $(`poster-${poster.id}`);
+      const duration = 600;
+
+      if (animationManager.animationsActive()) {
+        const fromScale = getComputedStyle(document.documentElement).getPropertyValue('--magicianCardScale').trim();
+        const toScale = getComputedStyle(holder).getPropertyValue('--magicianCardScale').trim();
+        posterEl.animate([{ '--magicianCardScale': fromScale }, { '--magicianCardScale': toScale }], {
+          duration,
+          easing: 'ease-out',
+        });
+      }
+
+      await animationManager.slideIn(posterEl, $(`overall_player_board_${poster.playerId}`), { duration });
+    }
   },
 
   updateAdvertisingPosterOverlay(playerId: number, gamedatas: TrickerionGamedatas) {

@@ -1,0 +1,224 @@
+// Registered as a number so the poster can shrink smoothly while sliding onto the track
+// (Board.placePoster animates it; unregistered custom properties only switch at the end)
+@property --magicianCardScale {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0.5;
+}
+
+// Initiative Order track, redrawn after the printed one on the left edge of the Main Board.
+// Slot N = initiative N (1 = first player). Each slot is a poster frame carrying the
+// "N coin -> 2 fame" Advertise plaque, an arch hanging below it, and an ornate ring holding the
+// Player marker. An Advertised poster covers the plaque, as on the real board.
+
+$ink: #5e4426; // printed line colour
+$paper: #f1e3c2; // board parchment
+$paperDark: #e3cfa2; // inside of the poster frame
+$bronzeLight: #c9a66b;
+$bronzeDark: #6e5130;
+
+#board-initiative {
+  --magicianCardScale: 0.27;
+  $posterWidth: calc(var(--magicianCardScale) * 349px);
+  $posterHeight: calc(var(--magicianCardScale) * 532px);
+
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 5px 5px 10px 10px;
+  padding: 10px 8px 6px;
+  border-radius: 8px;
+  background: $paper;
+  box-shadow: 1px 1px 3px black;
+
+  .initiative-slot {
+    position: relative;
+    isolation: isolate; // keeps the ring ornaments (z-index -1) above the track background
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    // Double-line frame, sized to hold one poster
+    .initiative-frame {
+      position: relative;
+      padding: 3px;
+      border: 2px solid $ink;
+      border-radius: 9px;
+      background: $paper;
+
+      &::before {
+        // inner line + darker, slightly worn paper
+        content: '';
+        position: absolute;
+        inset: 3px;
+        border: 1px solid $ink;
+        border-radius: 4px;
+        background: radial-gradient(ellipse at center, $paperDark 40%, #d9c18c 100%);
+        box-shadow: inset 0 0 6px rgba(94, 68, 38, 0.35);
+      }
+
+      .initiative-poster-holder {
+        position: relative;
+        z-index: 2;
+        width: $posterWidth;
+        height: $posterHeight;
+      }
+    }
+
+    // Advertise plaque: megaphone dome on top of the cost cartouche,
+    // with a thin rule running to both sides of the frame
+    .initiative-plaque {
+      position: absolute;
+      z-index: 1;
+      left: 0;
+      right: 0;
+      top: 34%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: $ink;
+      pointer-events: none;
+
+      .initiative-plaque-dome {
+        width: 34px;
+        height: 19px;
+        margin-bottom: -1px;
+        border: 1.5px solid $ink;
+        border-bottom: none;
+        border-radius: 16px 16px 0 0;
+        background: $paper;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+
+        // Advertise symbol, taken from the rulebook's symbol key (page 7)
+        .slot-advertise-icon {
+          width: 24px;
+        }
+      }
+
+      .initiative-plaque-cost {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 1px;
+        padding: 1px 5px;
+        border: 1.5px solid $ink;
+        border-radius: 4px;
+        background: $paper;
+        box-shadow: 0 0 0 2px $paper;
+        font-weight: bold;
+        font-size: 14px;
+        line-height: 1.2;
+
+        i {
+          font-size: 13px;
+        }
+
+        .initiative-plaque-arrow {
+          margin: 0 2px;
+          font-size: 11px;
+        }
+      }
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: 3px; // stop at the inner frame line (frame ::before has inset: 3px)
+        right: 3px;
+        bottom: 11px;
+        border-top: 1px solid $ink;
+        z-index: -1;
+      }
+    }
+
+    // Arch hanging from the bottom of the frame down to the ring
+    .initiative-arch {
+      width: 78%;
+      height: 24px;
+      margin-top: -1px;
+      border: 2px solid $ink;
+      border-top: none;
+      border-radius: 0 0 50% 50% / 0 0 100% 100%;
+    }
+
+    // Ornate bronze ring with scroll ornaments on both sides
+    .initiative-ring {
+      position: relative;
+      margin-top: -12px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, $bronzeLight 0%, #a07c4a 45%, $bronzeDark 100%);
+      box-shadow:
+        0 0 0 1.5px $ink,
+        1px 1px 3px rgba(0, 0, 0, 0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+
+      &::before,
+      &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        width: 16px;
+        height: 11px;
+        margin-top: -5.5px;
+        border: 1.5px solid $ink;
+        background: radial-gradient(circle at 40% 35%, $bronzeLight, $bronzeDark);
+        z-index: -1;
+      }
+      &::before {
+        left: -12px;
+        border-radius: 60% 10% 10% 60% / 50%;
+      }
+      &::after {
+        right: -12px;
+        border-radius: 10% 60% 60% 10% / 50%;
+      }
+
+      // Recessed seat for the marker
+      .initiative-marker-holder {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #2f2213;
+        box-shadow: inset 1px 2px 4px black;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+    }
+
+    // Wooden Player marker (colour set inline from the player colour)
+    .initiative-marker {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background-image: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 55%),
+        radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.35) 100%);
+      box-shadow: 0 1px 2px black;
+    }
+
+    &.selectable .initiative-frame {
+      box-shadow: 0px 0px 13px 5px gold;
+    }
+  }
+}
+
+// Full board: the track sits on the empty parchment strip along the left edge of the Main Board
+#trickerion-board[data-board-layout='absolute'] #board-initiative {
+  position: absolute;
+  top: 14px;
+  left: 10px;
+  width: 110px;
+  margin: 0;
+  padding: 0;
+  gap: 22px;
+  flex-direction: column;
+  align-items: center;
+  background: none;
+  box-shadow: none;
+  z-index: 1;
+}

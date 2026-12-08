@@ -56,7 +56,8 @@ class Advertise extends ActionStateWithRevert
     $player->payCoins($args['cost']);
     $player->addFame($fame);
 
-    $poster = Posters::getFiltered($activePlayerId, Posters::LOCATION_SUPPLY)->first()->setLocation(Posters::LOCATION_BOARD);
+    $poster = Posters::getFiltered($activePlayerId, Posters::LOCATION_SUPPLY)->first();
+    $poster->setLocation(Posters::LOCATION_BOARD);
 
     $this->notify->all(
       'advertised',
