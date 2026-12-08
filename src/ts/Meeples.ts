@@ -6,8 +6,10 @@
  * for robustness when the location has no visual slot yet.
  */
 
-import { getComponentDisplayName } from './format';
-import { addCustomTooltip, getColorName } from './framework/utils';
+import { formatIcon, getComponentDisplayName } from './format';
+import { addCustomTooltip, getColorName, getPlayerNameWithColor, TooltipContent } from './framework/utils';
+import { getFaceLabels } from './Dice';
+import { staticData } from './staticData';
 
 /** Player id → color hex, populated by init() */
 let _playerColors: Record<number, string> = {};
@@ -162,14 +164,15 @@ export const meeples = {
   tplMeeple(meeple: Meeple): object {
     let cssClass: string;
     let count: number | undefined;
-    let tooltip: string;
+    let tooltip: TooltipContent;
     let dataRotation = '';
 
     if ('suit' in meeple) {
       // TrickMarker
       const colorHex = _playerColors[meeple.playerId] ?? '';
       cssClass = `meeple-trick-marker-${getColorName(colorHex)}-${meeple.suit}  meeple-trick-marker`;
-      tooltip = 'Trick marker (TODO)';
+      const marker = meeple as TrickMarker;
+      tooltip = () => meeples.tplTrickMarkerTooltip(marker);
       // Compute rotation from topTrickCategory (default direction: up)
       const topTrickCategory = (meeple as TrickMarker).topTrickCategory;
       if (topTrickCategory) {
@@ -193,6 +196,31 @@ export const meeples = {
       html: `<div id='meeple-${meeple.type}-${meeple.id}' class="trickerion-meeple ${cssClass}"${dataAttr}${dataRotation}></div>`,
       tooltip,
     };
+  },
+
+  /**
+   * Tooltip for a trick marker: trick name, category, owner, base yields.
+   * The trick is read from its card in the DOM (gamedatas.tricks isn't updated when tricks are learned).
+   */
+  tplTrickMarkerTooltip(marker: TrickMarker): string {
+    const type = marker.trickId ? $(`trick-${marker.trickId}`)?.dataset.type : undefined;
+    const trick = type ? staticData.tricks[type] : undefined;
+
+    let html = `<div class="trick-marker-tooltip">`;
+    if (trick) {
+      const categoryName = getFaceLabels().trick[trick.category] ?? trick.category;
+      const yields = [formatIcon('fame', trick.yields.fame), formatIcon('coin', trick.yields.coins)];
+      if (trick.yields.shards > 0) yields.push(formatIcon('shard', trick.yields.shards));
+
+      html += `<div class="trick-marker-tooltip-name">${_(trick.name)}</div>
+        <div>${formatIcon(trick.category)} ${categoryName}</div>
+        <div class="trick-marker-tooltip-yields">${yields.join(' ')}</div>`;
+    } else {
+      html += `<div class="trick-marker-tooltip-name">${_('Trick marker')}</div>`;
+    }
+    if (marker.playerId) html += `<div>${getPlayerNameWithColor(String(marker.playerId))}</div>`;
+    html += `</div>`;
+    return html;
   },
 
   getMeeple(meeple: Meeple): HTMLElement {
