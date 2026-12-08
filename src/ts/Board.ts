@@ -520,7 +520,7 @@ export const board = {
       html += `<div id="initiative-slot-${slot}" class="initiative-slot" data-slot="${slot}">
           <div class="initiative-frame">
             <div class="initiative-plaque">
-              <div class="initiative-plaque-dome"><div class="slot-advertise-icon"></div></div>
+              <div class="initiative-plaque-dome"><i class="svgicon-advertise"></i></div>
               <div class="initiative-plaque-cost">${slot}${formatIcon('coin')}<span class="initiative-plaque-arrow">→</span>2${formatIcon('fame')}</div>
             </div>
             <div id="initiative-poster-${slot}" class="initiative-poster-holder"></div>

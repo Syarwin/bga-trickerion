@@ -91,9 +91,10 @@ $bronzeDark: #6e5130;
         justify-content: center;
         align-items: center;
 
-        // Advertise symbol, taken from the rulebook's symbol key (page 7)
-        .slot-advertise-icon {
-          width: 24px;
+        // Advertise megaphone from the icomoon font
+        .svgicon-advertise {
+          font-size: 15px;
+          line-height: 1;
         }
       }
 

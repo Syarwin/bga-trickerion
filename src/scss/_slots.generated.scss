@@ -793,15 +793,6 @@ $slot-sprite-height: 2736px;
   background-repeat: no-repeat;
   aspect-ratio: 65/65;
 }
-
-@mixin slot-advertise-icon {
-  background-image: url('img/slots.png');
-  background-size: 1145.606695% auto;
-  background-position: 94.837935% 41.763341%;
-  background-repeat: no-repeat;
-  aspect-ratio: 239/150;
-}
-
 .slot-special-assignment-slot {
   @include slot-special-assignment-slot;
 }
@@ -1196,8 +1187,4 @@ $slot-sprite-height: 2736px;
 
 .slot-theater-action-cost {
   @include slot-theater-action-cost;
-}
-
-.slot-advertise-icon {
-  @include slot-advertise-icon;
 }
