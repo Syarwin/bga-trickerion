@@ -30,32 +30,32 @@ export class MoveApprentice extends State {
 
     const playerId = getCurrentPlayerId();
 
-    // Build a set of idle locations for quick lookup
-    const apprenticeLocations = new Set<string>();
-    for (const apprentice of args.availableApprentices) {
-      apprenticeLocations.add(apprentice.idleLocation);
-    }
-
-    // Highlight each apprentice slot that has an available apprentice
+    // Highlight each apprentice slot that has an available apprentice, and add one top-bar button
+    // per apprentice sharing the same callback (apprentices are identical: the slot number tells them apart)
     for (const suffix of APPRENTICE_SLOT_SUFFIXES) {
       const idleLoc = `idle-${suffix}`;
-      if (!apprenticeLocations.has(idleLoc)) continue;
+      const apprentice = args.availableApprentices.find((a) => a.idleLocation === idleLoc);
+      if (!apprentice) continue;
 
-      const domId = `idle-${playerId}-${suffix}`;
-      const el = $(domId);
-      if (!el) continue;
-
-      el.classList.add('selectable');
-      onClick(el, () => {
+      const move = () => {
         clearPossible();
         this.bga.statusBar.removeActionButtons();
-
-        // Find the apprentice with this idleLocation
-        const apprentice = args.availableApprentices.find((a) => a.idleLocation === idleLoc);
-        if (!apprentice) return;
-
         this.bga.actions.performAction('actMoveApprentice', { apprenticeId: apprentice.id });
-      });
+      };
+
+      // The apprentice pawn carries the highlight; its idle slot stays clickable too
+      for (const el of [$(`meeple-${apprentice.type}-${apprentice.id}`), $(`idle-${playerId}-${suffix}`)]) {
+        if (!el) continue;
+        el.classList.add('selectable');
+        onClick(el, move);
+      }
+
+      // The slot number only matters when there is a choice between apprentices
+      const label =
+        args.availableApprentices.length > 1
+          ? _('Apprentice ${n}').replace('${n}', suffix.slice(-1))
+          : _('Move apprentice to the assistant board');
+      this.bga.statusBar.addActionButton(label, move, { color: 'secondary' });
     }
   }
 }

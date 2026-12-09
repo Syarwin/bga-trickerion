@@ -2,7 +2,7 @@ import { board } from '../Board';
 import { meeples } from '../Meeples';
 import { getAnimationManager } from '../libLoader';
 import { formatIcon } from '../format';
-import { bga } from '../framework/utils';
+import { bga, closeCurrentTooltip } from '../framework/utils';
 
 export class CharacterNotifications {
   constructor() {}
@@ -100,9 +100,48 @@ export class CharacterNotifications {
   async notif_wagesPaid(_args: WagesPaidArgs) {}
 
   async notif_apprenticeMovedToAssistant(args: ApprenticeMovedToAssistantArgs) {
+    closeCurrentTooltip();
     const character = args.character;
-    const oldMeeple = $(`meeple-${character.type}-${character.id}`);
-    if (oldMeeple) oldMeeple.remove();
-    meeples.addMeeple(character);
+    const el = $(`meeple-${character.type}-${character.id}`);
+    // The backend only changes idleLocation: `location` still names the old apprentice slot
+    const moved = { ...character, location: character.idleLocation } as Character;
+    const target = meeples.getMeepleContainer(moved);
+
+    // Keep the client copy in sync, the assignment notifications look the slot up from it
+    const known = (bga.gameui.gamedatas as TrickerionGamedatas).characters?.visible?.find((c) => c.id === character.id);
+    if (known) known.idleLocation = character.idleLocation;
+
+    // The assignment card travels with its apprentice: from the old assignment slot to the assistant's one
+    const playerId = character.playerId;
+    const oldSlotNumber = el?.parentElement?.id.match(/-apprentice-(\d+)$/)?.[1];
+    const oldSlot = oldSlotNumber
+      ? ($(`assignment-slot-${playerId}-apprentice-${oldSlotNumber}`)?.querySelector('.assignment-slot') as HTMLElement | null)
+      : null;
+    const newHolder = $(`assignment-slot-${playerId}-apprentice-assistant`);
+    const newSlot = newHolder?.querySelector('.assignment-slot') as HTMLElement | null;
+    const card = oldSlot?.querySelector('.assignment-card') as HTMLElement | null;
+
+    if (!el) {
+      meeples.addMeeple(moved);
+    } else {
+      const animationManager = await getAnimationManager();
+      const slides: Promise<unknown>[] = [
+        animationManager.slideAndAttach(el, target, { duration: 500, fromPlaceholder: 'off', toPlaceholder: 'off' }),
+      ];
+      if (card && oldSlot && newSlot) {
+        slides.push(animationManager.slideAndAttach(card, newSlot, { duration: 500, fromPlaceholder: 'off', toPlaceholder: 'off' }));
+      }
+      await Promise.all(slides);
+    }
+
+    if (card && oldSlot && newSlot) {
+      newSlot.classList.add('assigned');
+      newHolder?.classList.remove('slot-available');
+      for (const key of ['characterId', 'assignmentId']) {
+        if (oldSlot.dataset[key] !== undefined) newSlot.dataset[key] = oldSlot.dataset[key];
+        delete oldSlot.dataset[key];
+      }
+      oldSlot.classList.remove('assigned');
+    }
   }
 }
