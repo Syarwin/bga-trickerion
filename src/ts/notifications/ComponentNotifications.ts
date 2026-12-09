@@ -1,7 +1,7 @@
 import { meeples } from '../Meeples';
 import { players } from '../Players';
 import { formatIcon } from '../format';
-import { bga } from '../framework/utils';
+import { bga, closeCurrentTooltip } from '../framework/utils';
 import { getAnimationManager } from '../libLoader';
 
 export class ComponentNotifications {
@@ -42,17 +42,74 @@ export class ComponentNotifications {
   }
 
   async notif_componentMoved(args: ComponentMovedArgs) {
+    // A tooltip opened by a quick hover + click would stay behind when the meeple flies away
+    closeCurrentTooltip();
     const component = args.component;
     const secondComponent = args.secondComponent;
+    const el = $(`meeple-${component.type}-${component.id}`);
+    const secondEl = secondComponent ? $(`meeple-${secondComponent.type}-${secondComponent.id}`) : null;
+    const animationManager = await getAnimationManager();
 
-    const oldEl = $(`meeple-${component.type}-${component.id}`);
-    if (oldEl) oldEl.remove();
-    meeples.addMeeple(component);
+    // Swap: the meeples trade places, one bowing up and the other down on the way (as the trick swap).
+    // They fly in an overlay on <body>: the manager board may clip its content (overflow: hidden)
+    if (el && secondEl && secondComponent) {
+      const targetA = meeples.getMeepleContainer(component);
+      const targetB = meeples.getMeepleContainer(secondComponent);
+      if (!animationManager.animationsActive()) {
+        targetA.appendChild(el);
+        targetB.appendChild(secondEl);
+        return;
+      }
 
-    if (secondComponent) {
-      const secondOldEl = $(`meeple-${secondComponent.type}-${secondComponent.id}`);
-      if (secondOldEl) secondOldEl.remove();
-      meeples.addMeeple(secondComponent);
+      const ARC = 30;
+      const fly = (meeple: HTMLElement, from: DOMRect, toSlot: HTMLElement, arc: number) => {
+        const slot = toSlot.getBoundingClientRect();
+        const dx = slot.left + (slot.width - from.width) / 2 - from.left;
+        const dy = slot.top + (slot.height - from.height) / 2 - from.top;
+        Object.assign(meeple.style, {
+          position: 'fixed',
+          left: `${from.left}px`,
+          top: `${from.top}px`,
+          width: `${from.width}px`,
+          height: `${from.height}px`,
+          margin: '0',
+          zIndex: '1000',
+          pointerEvents: 'none',
+        });
+        document.body.appendChild(meeple);
+        const animation = meeple.animate(
+          [
+            { transform: 'translate(0, 0)' },
+            { transform: `translate(${dx * 0.5}px, ${dy * 0.5 + arc}px)`, offset: 0.5 },
+            { transform: `translate(${dx}px, ${dy}px)` },
+          ],
+          { duration: 600, easing: 'ease-in-out' }
+        );
+        return animation.finished.finally(() => {
+          ['position', 'left', 'top', 'width', 'height', 'margin', 'z-index', 'pointer-events'].forEach((prop) => meeple.style.removeProperty(prop));
+          toSlot.appendChild(meeple);
+        });
+      };
+      const fromA = el.getBoundingClientRect();
+      const fromB = secondEl.getBoundingClientRect();
+      await Promise.all([fly(el, fromA, targetA, -ARC), fly(secondEl, fromB, targetB, ARC)]);
+      return;
     }
+
+    // Plain move into the free manager slot
+    if (el && !secondComponent) {
+      await animationManager.slideAndAttach(el, meeples.getMeepleContainer(component), {
+        duration: 500,
+        fromPlaceholder: 'off',
+        toPlaceholder: 'off',
+      });
+      return;
+    }
+
+    // A meeple is missing from the DOM: rebuild both
+    el?.remove();
+    secondEl?.remove();
+    meeples.addMeeple(component);
+    if (secondComponent) meeples.addMeeple(secondComponent);
   }
 }

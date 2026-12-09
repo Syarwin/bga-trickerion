@@ -32,30 +32,29 @@ export class MoveComponents extends State {
   private _showPlayerComponents(args: MoveComponentsArgs) {
     const playerId = getCurrentPlayerId();
 
-    // Try highlighting the actual component meeple elements in the DOM
-    let highlighted = false;
+    // Click on a component (meeple or top-bar button)
+    const pick = (component: Component) => {
+      clearPossible();
+      this.bga.statusBar.removeActionButtons();
+
+      if (args.usedSlots.length < 2) {
+        // Direct move — manager board has free slot
+        this.bga.actions.performAction('actMoveComponent', {
+          componentId: component.id,
+          toReplaceComponentId: null,
+        });
+      } else {
+        // Need to choose which component to replace
+        this._showReplaceSelection(args, component);
+      }
+    };
+
     for (const component of args.availableComponents) {
       const el = $(`meeple-${component.type}-${component.id}`);
       if (!el) continue;
 
       el.classList.add('selectable');
-      highlighted = true;
-
-      onClick(el, () => {
-        clearPossible();
-        this.bga.statusBar.removeActionButtons();
-
-        if (args.usedSlots.length < 2) {
-          // Direct move — manager board has free slot
-          this.bga.actions.performAction('actMoveComponent', {
-            componentId: component.id,
-            toReplaceComponentId: null,
-          });
-        } else {
-          // Need to choose which component to replace
-          this._showReplaceSelection(args, component);
-        }
-      });
+      onClick(el, () => pick(component));
     }
 
     // Also highlight the component slot containers as visual cue
@@ -69,23 +68,10 @@ export class MoveComponents extends State {
       });
     }
 
-    // Fallback: action buttons if no meeples found in DOM
-    if (!highlighted) {
-      for (const component of args.availableComponents) {
-        const label = `${formatIcon(component.type)} ${_(component.type)}${component.count > 1 ? ` ×${component.count}` : ''}`;
-        this.bga.statusBar.addActionButton(label, () => {
-          clearPossible();
-          this.bga.statusBar.removeActionButtons();
-          if (args.usedSlots.length < 2) {
-            this.bga.actions.performAction('actMoveComponent', {
-              componentId: component.id,
-              toReplaceComponentId: null,
-            });
-          } else {
-            this._showReplaceSelection(args, component);
-          }
-        });
-      }
+    // Top-bar buttons, always shown
+    for (const component of args.availableComponents) {
+      const label = `${formatIcon(component.type)} ${_(component.type)}${component.count > 1 ? ` ×${component.count}` : ''}`;
+      this.bga.statusBar.addActionButton(label, () => pick(component), { color: 'secondary' });
     }
   }
 

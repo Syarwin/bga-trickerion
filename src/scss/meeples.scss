@@ -58,6 +58,18 @@
     border: 1px solid black;
     box-shadow: 1px 1px 3px #000000b8;
     border-radius: 3px;
+    transition: box-shadow 0.2s ease;
+
+    &.selectable {
+      cursor: pointer;
+      box-shadow:
+        0px 0px 7px 2px gold,
+        1px 1px 3px #000000b8;
+
+      &:hover {
+        scale: 1.1;
+      }
+    }
   }
 
   &.meeple-trick-marker {
