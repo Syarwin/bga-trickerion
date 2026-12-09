@@ -28,7 +28,12 @@ const ACTION_DOM_IDS: Record<string, string> = {
 };
 
 /** Workshop actions (per-player DOM: workshop-{playerId}-{action}) */
-const WORKSHOP_ACTIONS = ['prepare', 'move_trick', 'move_components', 'move_apprentice'];
+const WORKSHOP_ACTION_DOM_SUFFIXES: Record<string, string> = {
+  prepare: 'prepare',
+  move_trick: 'move-tricks',
+  move_components: 'move-components',
+  move_apprentice: 'move-apprentice',
+};
 
 /**
  * Map backend locationId prefix → shard-boost DOM element id.
@@ -97,8 +102,8 @@ export class PlayLocationAction extends State {
     }
 
     // Workshop actions
-    if (WORKSHOP_ACTIONS.includes(actionId)) {
-      const suffix = actionId.replace(/_/g, '-');
+    const suffix = WORKSHOP_ACTION_DOM_SUFFIXES[actionId];
+    if (suffix) {
       return `workshop-${playerId}-${suffix}`;
     }
 
