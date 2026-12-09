@@ -1,8 +1,7 @@
 import { State } from '../framework/State';
 import { getCurrentPlayerId } from '../framework/utils';
 import { onClick } from '../framework/event';
-import { formatIcon } from '../format';
-import { staticData } from '../staticData';
+import { cards } from '../Cards';
 
 export class MoveTrick extends State {
   private _currentArgs: MoveTrickArgs | null = null;
@@ -21,21 +20,22 @@ export class MoveTrick extends State {
     }
 
     const playerId = getCurrentPlayerId();
-    const availableIds = new Set(args.availableTricks.map((t) => t.id));
 
-    // Phase 1: Highlight trick cards on the player board that can be moved
-    let highlighted = false;
+    // Trick cards on the player board and one top-bar button per trick, sharing one callback
     for (const trick of args.availableTricks) {
-      const el = $(`trick-${trick.id}`);
-      if (!el) continue;
-
-      el.classList.add('selectable');
-      highlighted = true;
-
-      onClick(el, () => {
+      const move = () => {
         this.bga.statusBar.removeActionButtons();
         this.bga.actions.performAction('actMoveTrick', { trickId: trick.id });
-      });
+      };
+
+      const el = $(`trick-${trick.id}`);
+      if (el) {
+        el.classList.add('selectable');
+        onClick(el, move);
+      }
+
+      const btn = this.bga.statusBar.addActionButton(cards.trickButtonLabel(trick), move, { color: 'secondary' });
+      cards.addTrickTooltip(btn, trick);
     }
 
     // Also highlight any trick card already on the engineer board (the swap target)
@@ -44,21 +44,6 @@ export class MoveTrick extends State {
     const engineerTrickSlot = document.querySelector(`#magician-board-${playerId} .engineer-workshop .trick-slot`);
     if (engineerTrickSlot) {
       engineerTrickSlot.classList.add('target-highlight');
-    }
-
-    // Fallback: action buttons if trick cards aren't in the DOM
-    if (!highlighted) {
-      for (const trick of args.availableTricks) {
-        const cat = trick.category ?? (staticData.tricks[trick.type] as any)?.category;
-        const icon = cat ? formatIcon(cat) : '';
-        const name = (staticData.tricks[trick.type] as any)?.name ?? trick.type;
-        const label = `${icon} ${_(name)}`;
-
-        this.bga.statusBar.addActionButton(label, () => {
-          this.bga.statusBar.removeActionButtons();
-          this.bga.actions.performAction('actMoveTrick', { trickId: trick.id });
-        });
-      }
     }
   }
 

@@ -1,6 +1,6 @@
 import { cards } from '../Cards';
 import { meeples } from '../Meeples';
-import { bga } from '../framework/utils';
+import { bga, closeCurrentTooltip } from '../framework/utils';
 import { getAnimationManager } from '../libLoader';
 
 export class TrickNotifications {
@@ -85,14 +85,70 @@ export class TrickNotifications {
   }
 
   async notif_trickMoved(args: TrickMovedArgs) {
-    const existingEl = $(`trick-${args.trick.id}`);
-    if (existingEl) existingEl.remove();
-    cards.addTrickCard(args.trick);
+    // A tooltip opened by a quick hover + click would stay behind when the card flies away
+    closeCurrentTooltip();
+    const el = $(`trick-${args.trick.id}`);
+    const prevEl = args.previousTrick ? $(`trick-${args.previousTrick.id}`) : null;
+    const animationManager = await getAnimationManager();
 
-    if (args.previousTrick) {
-      const prevEl = $(`trick-${args.previousTrick.id}`);
-      if (prevEl) prevEl.remove();
-      cards.addTrickCard(args.previousTrick);
+    // Swap: the cards trade slots, one bowing up and the other down on the way (as the Libertalia day slots).
+    // They fly in an overlay on <body>: the Engineer workshop clips its content (overflow: hidden)
+    if (el && prevEl) {
+      const slotA = el.parentElement!;
+      const slotB = prevEl.parentElement!;
+      if (!animationManager.animationsActive()) {
+        slotB.appendChild(el);
+        slotA.appendChild(prevEl);
+        return;
+      }
+
+      const ARC = 40;
+      const fly = (card: HTMLElement, from: DOMRect, toSlot: HTMLElement, arc: number) => {
+        const slot = toSlot.getBoundingClientRect();
+        const dx = slot.left + (slot.width - from.width) / 2 - from.left;
+        const dy = slot.top + (slot.height - from.height) / 2 - from.top;
+        // The card's size comes from a scale variable set on the board: keep it outside the board
+        card.style.setProperty('--trickCardScale', getComputedStyle(card).getPropertyValue('--trickCardScale'));
+        Object.assign(card.style, {
+          position: 'fixed',
+          left: `${from.left}px`,
+          top: `${from.top}px`,
+          margin: '0',
+          zIndex: '1000',
+          pointerEvents: 'none',
+        });
+        document.body.appendChild(card);
+        const animation = card.animate(
+          [
+            { transform: 'translate(0, 0)' },
+            { transform: `translate(${dx * 0.5}px, ${dy * 0.5 + arc}px)`, offset: 0.5 },
+            { transform: `translate(${dx}px, ${dy}px)` },
+          ],
+          { duration: 600, easing: 'ease-in-out' }
+        );
+        return animation.finished.finally(() => {
+          ['position', 'left', 'top', 'margin', 'z-index', 'pointer-events', '--trickCardScale'].forEach((prop) => card.style.removeProperty(prop));
+          toSlot.appendChild(card);
+        });
+      };
+      const fromA = el.getBoundingClientRect();
+      const fromB = prevEl.getBoundingClientRect();
+      await Promise.all([fly(el, fromA, slotB, -ARC), fly(prevEl, fromB, slotA, ARC)]);
+      return;
     }
+
+    // Plain move into the free Engineer slot
+    if (el && !args.previousTrick) {
+      const target = cards.getTrickCardContainer(args.trick);
+      await animationManager.slideAndAttach(el, target, { duration: 500, fromPlaceholder: 'off', toPlaceholder: 'off' });
+      return;
+    }
+
+    // A card is missing from the DOM: rebuild both. Remove both cards first: re-adding a card needs its
+    // target slot free, and on a swap each card's target is the slot the other one still occupies
+    el?.remove();
+    prevEl?.remove();
+    cards.addTrickCard(args.trick);
+    if (args.previousTrick) cards.addTrickCard(args.previousTrick);
   }
 }
