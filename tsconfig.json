@@ -6,7 +6,8 @@
     "strict": false,
     "lib": ["dom", "esnext"],
     "sourceMap": false,
-    "rootDir": "."
+    "rootDir": "./src/ts",
+    "outDir": "./modules/js"
   },
   "include": ["*.d.ts", "src/ts/**/*.d.ts", "src/ts/**/*.ts"]
 }
