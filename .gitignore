@@ -6,3 +6,6 @@ sync-css.sh
 node_modules
 modules/js
 trickerionlegendsofillusion.css
+# Local BGA client (tools/bga-client/): BGA's captured files and run output
+tools/bga-client/cache/
+tools/bga-client/.profile/
