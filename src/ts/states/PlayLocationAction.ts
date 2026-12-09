@@ -1,6 +1,7 @@
 import { State } from '../framework/State';
 import { clearPossible, getCurrentPlayerId } from '../framework/utils';
 import { onClick } from '../framework/event';
+import { formatIcon } from '../format';
 
 /**
  * Map actionId from backend → DOM element id on the board.
@@ -48,6 +49,30 @@ export class PlayLocationAction extends State {
     for (const [actionId, action] of Object.entries(args.availableActions)) {
       const domId = this._resolveDomId(actionId, args.locationId, playerId);
       this.actionOnClick(domId, 'actPlayAction', { actionId });
+    }
+
+    if (args.locationId.startsWith('board-workshop')) {
+      for (const [actionId, action] of Object.entries(args.availableActions)) {
+        this.addActionBtn(this._workshopLabel(actionId, action), 'actPlayAction', { actionId }, { color: 'secondary' });
+      }
+    }
+  }
+
+  private _workshopLabel(actionId: string, action: { actionPoints?: number; shardCost?: number }): string {
+    const apCost = ` (${action.actionPoints ?? 1}${formatIcon('action-point')})`;
+    switch (actionId) {
+      case 'prepare':
+        return _('Prepare a trick');
+      case 'move_trick':
+        return _('Move tricks') + apCost;
+      case 'move_components':
+        return _('Move components') + apCost;
+      case 'move_apprentice':
+        return _('Move apprentice') + apCost;
+      case 'enhance_character':
+        return _('Enhance character') + ` (${action.shardCost ?? 1}${formatIcon('shard')})`;
+      default:
+        return actionId;
     }
   }
 
