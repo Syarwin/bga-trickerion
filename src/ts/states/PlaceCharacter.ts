@@ -3,6 +3,7 @@ import { clearPossible, getCurrentPlayerId } from '../framework/utils';
 import { onClick, detachAll } from '../framework/event';
 import { board } from '../Board';
 import { meeples } from '../Meeples';
+import { staticData } from '../staticData';
 
 /** Map idle location → assignment slot suffix (same as AssignCharacters.IDLE_TO_SLOT) */
 const IDLE_TO_SLOT: Record<string, string> = {
@@ -64,6 +65,19 @@ export class PlaceCharacter extends State {
       const meepleEl = meeples.getMeeple(entry.character);
       onClick(meepleEl, () => this._selectCharacter(entry));
     }
+
+    // One-click Workshop placement: both Workshop slots are equivalent, no need to pick one
+    const workshopEntries = args.availableAssignments.filter((entry) => this._isWorkshopOnly(entry));
+    for (const entry of workshopEntries) {
+      const type = entry.character.type;
+      let label = _('Place ${character} in the Workshop').replace('${character}', _(staticData.characters[type].name));
+      // Two apprentices can both hold Workshop cards: tell them apart by idle slot number
+      const slotNumber = entry.character.idleLocation.match(/^idle-apprentice-(\d+)$/)?.[1];
+      if (slotNumber && workshopEntries.filter((e) => e.character.type === type).length > 1) {
+        label += ` (${slotNumber})`;
+      }
+      this.bga.statusBar.addActionButton(label, () => this._placeInWorkshop(entry), { color: 'primary' });
+    }
   }
 
   // ── Selection Logic ────────────────────────────────────
@@ -71,6 +85,8 @@ export class PlaceCharacter extends State {
   private _selectCharacter(entry: PlaceCharacterArgs['availableAssignments'][0]) {
     // Deselect previous
     this._deselect();
+    // Drop the per-character Workshop buttons: only this character's choices remain
+    this.bga.statusBar.removeActionButtons();
 
     // Select this one
     const meepleEl = meeples.getMeeple(entry.character);
@@ -102,6 +118,12 @@ export class PlaceCharacter extends State {
       });
     }
 
+    if (this._isWorkshopOnly(entry)) {
+      this.bga.statusBar.addActionButton(_('Place in the Workshop'), () => this._placeInWorkshop(entry), {
+        color: 'primary',
+      });
+    }
+
     // "Leave idle" button for this character
     this.bga.statusBar.addActionButton(
       _('Leave idle'),
@@ -125,6 +147,21 @@ export class PlaceCharacter extends State {
       },
       { color: 'alert' }
     );
+  }
+
+  /** True if every possible location is a Workshop slot (both give 0 AP, so either is fine) */
+  private _isWorkshopOnly(entry: PlaceCharacterArgs['availableAssignments'][0]): boolean {
+    return (
+      entry.possibleLocations.length > 0 &&
+      entry.possibleLocations.every((locationId) => /^board-workshop-\d+$/.test(locationId))
+    );
+  }
+
+  private _placeInWorkshop(entry: PlaceCharacterArgs['availableAssignments'][0]) {
+    this.bga.actions.performAction('actPlace', {
+      characterId: entry.character.id,
+      locationId: entry.possibleLocations[0],
+    });
   }
 
   private _deselect() {
@@ -197,13 +234,35 @@ export class PlaceCharacter extends State {
     const meepleEl = meeples.getMeeple(character);
     const targetEl = meeples.getMeepleContainer(character);
 
+    // Size the meeple will have in its slot (slot CSS may resize it), measured with a throwaway copy
+    const probe = meepleEl.cloneNode(false) as HTMLElement;
+    probe.removeAttribute('id');
+    targetEl.appendChild(probe);
+    const slideScale = probe.getBoundingClientRect().width / meepleEl.getBoundingClientRect().width;
+    probe.remove();
+
+    const duration = 1200;
+    // Resize gradually during the slide instead of snapping on landing; the shift (half the lost size) re-centres
+    // the pawn, since the library positions the flying box as if it already had the slot size
+    meepleEl.style.setProperty('--meeple-slide-scale', String(slideScale));
+    meepleEl.style.setProperty('--meeple-slide-duration', `${duration}ms`);
+    meepleEl.style.setProperty('--meeple-slide-shift', `${(meepleEl.offsetWidth * (slideScale - 1)) / 2}px`);
+    meepleEl.classList.add('meeple-flying');
     // Use animation manager to slide the meeple
     const animManager = await board.getAnimationManager();
-    await animManager.slideAndAttach(meepleEl, targetEl, {
-      duration: 1200,
+    const slide = animManager.slideAndAttach(meepleEl, targetEl, {
+      duration,
       toPlaceholder: 'off',
       fromPlaceholder: 'off',
       preserveScale: true,
+      bump: 1,
     });
+    requestAnimationFrame(() => meepleEl.classList.add('meeple-sliding'));
+    await slide;
+    meepleEl.classList.remove('meeple-sliding', 'meeple-flying');
+    meepleEl.style.removeProperty('--meeple-slide-scale');
+    meepleEl.style.removeProperty('--meeple-slide-duration');
+    meepleEl.style.removeProperty('--meeple-slide-shift');
+
   }
 }

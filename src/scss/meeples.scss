@@ -39,6 +39,20 @@
     }
   }
 
+  // While flying to a slot that resizes it. Scoped to the animation wrapper so everything vanishes the instant the
+  // pawn is attached to the slot (which already applies the final size).
+  // The library sizes both ends of the flight as if the pawn already had the slot size, so the full-size flying box is
+  // off-centre by half the size difference all along: correct it from the very first frame...
+  .bga-animations_animation-wrapper &.meeple-character.meeple-flying {
+    translate: var(--meeple-slide-shift, 0px) var(--meeple-slide-shift, 0px);
+  }
+
+  // ...and shrink gradually to the slot size
+  .bga-animations_animation-wrapper &.meeple-character.meeple-sliding {
+    scale: var(--meeple-slide-scale, 1);
+    transition: scale var(--meeple-slide-duration, 0s) ease-in-out;
+  }
+
   &.meeple-component {
     width: 5rem;
     border: 1px solid black;

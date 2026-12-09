@@ -145,6 +145,27 @@ $trick-h: math.div($trick-w, 348) * 537;
 
           .slot-workshop-slot-1 {
             width: 90px;
+            position: relative; // anchor for the absolutely centered meeple
+
+            // Same size as on the central board slots, sitting on the circle so the "+0" tab below stays visible
+            .trickerion-meeple {
+              width: 4rem;
+              top: 40%;
+            }
+
+            &.selectable {
+              cursor: pointer;
+              box-shadow:
+                0px 0px 13px 5px gold,
+                1px 1px 2px black;
+
+              &:hover {
+                transform: scale(1.05);
+                box-shadow:
+                  0px 0px 15px 8px gold,
+                  1px 1px 2px black;
+              }
+            }
           }
         }
 
