@@ -383,6 +383,19 @@ export const cards = {
       </div>`;
   },
 
+  // Status-bar button label for a trick: category icon + name
+  trickButtonLabel(trick: Trick): string {
+    const cat = trick.category ?? (staticData.tricks[trick.type] as any)?.category;
+    const icon = cat ? formatIcon(cat) : '';
+    const name = (staticData.tricks[trick.type] as any)?.name ?? trick.type;
+    return `${icon} ${_(name)}`;
+  },
+
+  // Tooltip showing the trick card as currently displayed (static template if it isn't in the DOM)
+  addTrickTooltip(el: HTMLElement, trick: Trick): void {
+    addCustomTooltip(el, liveCardTooltip(`trick-${trick.id}`, () => this.tplTrickCard({ ...trick }, 'tooltip')));
+  },
+
   setupTrickCards(gamedatas: TrickerionGamedatas) {
     this.setupTrickModal();
 

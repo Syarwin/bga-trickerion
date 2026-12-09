@@ -10,6 +10,7 @@ use Bga\GameFramework\UserException;
 use Bga\Games\trickerionlegendsofillusion\Framework\Engine\AbstractNode;
 use Bga\Games\trickerionlegendsofillusion\Framework\Engine\ActionStateWithRevert;
 use Bga\Games\trickerionlegendsofillusion\Game;
+use Bga\Games\trickerionlegendsofillusion\Managers\LocationActions;
 use Bga\Games\trickerionlegendsofillusion\Managers\Players;
 use Bga\Games\trickerionlegendsofillusion\Managers\TrickMarkers;
 use Bga\Games\trickerionlegendsofillusion\Managers\Tricks;
@@ -106,6 +107,8 @@ class PrepareTrick extends ActionStateWithRevert
       throw new UserException(clienttranslate('You cannot prepare this trick.'));
     }
 
+    // remove next line if you don't want AP to decrease (e.g. you want to test something in Studio)
+    LocationActions::incActionPoints(-$trick->getPreparationCost());
     $trick->prepare();
 
     return $this->resolve(['trickId' => $trickId]);

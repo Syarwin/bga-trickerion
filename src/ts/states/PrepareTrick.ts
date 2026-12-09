@@ -1,8 +1,7 @@
 import { State } from '../framework/State';
 import { clearPossible, getCurrentPlayerId } from '../framework/utils';
 import { onClick } from '../framework/event';
-import { formatIcon } from '../format';
-import { staticData } from '../staticData';
+import { cards } from '../Cards';
 
 export class PrepareTrick extends State {
   private _currentArgs: PrepareTrickArgs | null = null;
@@ -31,20 +30,22 @@ export class PrepareTrick extends State {
       return;
     }
 
-    // Phase 1: Highlight trick cards on the player board that can be prepared
-    let highlighted = false;
+    // Trick cards on the player board and one top-bar button per trick, sharing one callback
     for (const trick of args.availableTricks) {
-      const el = $(`trick-${trick.id}`);
-      if (!el) continue;
-
-      el.classList.add('selectable');
-      highlighted = true;
-
-      onClick(el, () => {
+      const prepare = () => {
         clearPossible();
         this.bga.statusBar.removeActionButtons();
         this.bga.actions.performAction('actPrepareTrick', { trickId: trick.id });
-      });
+      };
+
+      const el = $(`trick-${trick.id}`);
+      if (el) {
+        el.classList.add('selectable');
+        onClick(el, prepare);
+      }
+
+      const btn = this.bga.statusBar.addActionButton(cards.trickButtonLabel(trick), prepare, { color: 'secondary' });
+      cards.addTrickTooltip(btn, trick);
     }
 
     // Highlight the prepare action space on the workshop as visual context
@@ -52,22 +53,6 @@ export class PrepareTrick extends State {
     const prepareEl = $(`workshop-${playerId}-prepare`);
     if (prepareEl) {
       prepareEl.classList.add('target-highlight');
-    }
-
-    // Fallback: action buttons if trick cards aren't in DOM
-    if (!highlighted) {
-      for (const trick of args.availableTricks) {
-        const cat = trick.category ?? (staticData.tricks[trick.type] as any)?.category;
-        const icon = cat ? formatIcon(cat) : '';
-        const name = (staticData.tricks[trick.type] as any)?.name ?? trick.type;
-        const label = `${icon} ${_(name)}`;
-
-        this.bga.statusBar.addActionButton(label, () => {
-          clearPossible();
-          this.bga.statusBar.removeActionButtons();
-          this.bga.actions.performAction('actPrepareTrick', { trickId: trick.id });
-        });
-      }
     }
   }
 
