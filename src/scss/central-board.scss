@@ -27,7 +27,19 @@ $boardHeight: math.div(2887px, 3);
     justify-content: center;
     flex-flow: column;
 
+    // Workshops are ~1200px wide: same rule, never under #right-side.
+    #trickerion-player-board-wrapper {
+      // No overflow rule: fitWorkshops() zooms the boards to fit, and overflow-x:auto would force a vertical scrollbar too.
+      max-width: 100%;
+      // room for the Workshop logo, which overhangs the board (top -27px, left -35px)
+      padding: 10px 36px 0;
+      box-sizing: border-box;
+    }
+
     #trickerion-board-wrapper {
+      // No overflow rule: fitFullBoard() zooms the board to fit (overflow-x:auto would also force a vertical scrollbar).
+      max-width: 100%;
+
       #trickerion-board {
         position: relative;
         display: flex;

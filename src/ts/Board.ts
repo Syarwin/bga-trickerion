@@ -27,6 +27,7 @@ export const board = {
       localStorage.setItem('trickerion-board-layout', layout);
     }
     this.updateToggleButton();
+    this.fitFullBoard();
   },
 
   isMobile: function () {
@@ -344,6 +345,21 @@ export const board = {
     this.getAnimationManager(); // kick off loading in background
     dice.init(gamedatas);
 
+    // initBoardLayout() ran before the board HTML existed, so apply the saved layout to the DOM now
+    this.setBoardLayout(this._boardLayout, false);
+
+    // Scale the fixed-size full board down to the available width (never under #right-side / log)
+    const boardWrapper = document.getElementById('trickerion-board-wrapper');
+    if (boardWrapper) {
+      new ResizeObserver(() => this.fitFullBoard()).observe(boardWrapper);
+    }
+    this.fitFullBoard();
+    const workshopWrapper = document.getElementById('trickerion-player-board-wrapper');
+    if (workshopWrapper) {
+      new ResizeObserver(() => this.fitWorkshops()).observe(workshopWrapper);
+    }
+    this.fitWorkshops();
+
     // Setup board layout toggle button
     const toggleBtn = document.getElementById('trickerion-board-layout-toggle');
     if (toggleBtn) {
@@ -358,6 +374,30 @@ export const board = {
       if (!savedLayout) {
         this.setBoardLayout(this.isMobile() ? 'flex' : 'absolute', false);
       }
+    });
+  },
+
+  FULL_BOARD_WIDTH: 1487, // keep in sync with $boardWidth in central-board.scss
+
+  fitFullBoard: function () {
+    const boardEl = document.getElementById('trickerion-board');
+    const wrapper = document.getElementById('trickerion-board-wrapper');
+    if (!boardEl || !wrapper) return;
+    const scale = this._boardLayout === 'absolute' ? Math.min(1, wrapper.clientWidth / this.FULL_BOARD_WIDTH) : 1;
+    boardEl.style.zoom = scale < 1 ? `${scale}` : '';
+  },
+
+  // Shrink workshops (fixed ~1200px wide) to the available width
+  fitWorkshops: function () {
+    const wrapper = document.getElementById('trickerion-player-board-wrapper');
+    if (!wrapper) return;
+    const cs = getComputedStyle(wrapper);
+    const available = wrapper.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    wrapper.querySelectorAll<HTMLElement>('.magician-board').forEach((el) => {
+      el.style.zoom = '';
+      const natural = el.scrollWidth;
+      const scale = Math.min(1, available / natural);
+      if (scale < 1) el.style.zoom = `${scale}`;
     });
   },
 
