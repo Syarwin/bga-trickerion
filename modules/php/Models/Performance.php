@@ -108,6 +108,28 @@ class Performance extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\DB
 
         if ($link['shard']) {
           $otherPlayerId = $this->getTrickMarkerInSlot($this->getLinkedSlotId($slotId, $direction))->getPlayerId();
+          if ($otherPlayerId === $playerId) {
+            Game::get()->bga->notify->all(
+              'linkMatched',
+              clienttranslate('There is a shard in created link so ${player_name} will get a shard'),
+              [
+                'player_id' => $playerId,
+                'performanceId' => $this->getId(),
+                'slotId' => $slotId,
+                'direction' => $direction,
+                'shardMatched' => true,
+              ],
+            );
+            $rewardActions[] = [
+              'state' => GetShards::class,
+              'independent' => true,
+              'args' => [
+                'amount' => 1,
+              ],
+            ];
+            continue;
+          }
+
           Game::get()->bga->notify->all(
             'linkMatched',
             clienttranslate('There is a shard in created link so both ${player_name} and ${player_name2} will get rewards'),
