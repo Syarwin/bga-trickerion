@@ -3,6 +3,7 @@
 namespace Bga\Games\trickerionlegendsofillusion\Framework\Engine;
 
 use Bga\GameFramework\VisibleSystemException;
+use Bga\Games\trickerionlegendsofillusion\Framework\Models\Player;
 use Bga\Games\trickerionlegendsofillusion\Game;
 
 /*
@@ -59,7 +60,9 @@ class LeafNode extends AbstractNode
       return true;
     }
     if (isset($this->info['state'])) {
-      return $this->getStateInstance()->isDoable($player);
+      // Callers pass either a player id or a Player (Engine::getChoices); states take the id
+      $playerId = $player instanceof Player ? $player->getId() : $player;
+      return $this->getStateInstance()->isDoable($playerId);
     }
     var_dump($this->parent->toArray());
     throw new VisibleSystemException('Unimplemented isDoable function for non-action Leaf');
