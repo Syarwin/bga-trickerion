@@ -290,7 +290,7 @@ export const board = {
     slotsHTML += '</div>';
 
     let performancesHTML = '';
-    for (let i = 1; i <= nPlayers; i++) {
+    for (let i = 1; i <= nPlayers + 1; i++) {
       performancesHTML += `<div class='performance-slot' id="performance-slot-${i}"></div>`;
     }
 
