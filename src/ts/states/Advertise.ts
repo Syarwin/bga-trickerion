@@ -6,7 +6,7 @@ import { formatIcon } from '../format';
  *
  * The player optionally pays their initiative in coins to place a poster on the board.
  * Highlights the player's Initiative Order slot + shows the cost with coin icon.
- * Optional action — player can Skip.
+ * Optional action — Skip is the generic button added by StateProcessor (actPassOptionalAction).
  * After advertising, renders the poster on the Initiative Order track via notif_advertised.
  */
 export class Advertise extends State {
@@ -31,17 +31,6 @@ export class Advertise extends State {
       if (actionEl) actionEl.classList.remove('selectable');
       this.bga.actions.performAction('actAdvertise');
     });
-
-    // Skip option
-    this.bga.statusBar.addActionButton(
-      _('Skip'),
-      () => {
-        this.bga.statusBar.removeActionButtons();
-        if (actionEl) actionEl.classList.remove('selectable');
-        this.bga.actions.performAction('actSkipAdvertise');
-      },
-      { color: 'secondary' }
-    );
   }
 
   onLeavingState(_args: AdvertiseArgs, _isCurrentPlayerActive: boolean) {
