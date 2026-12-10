@@ -19,16 +19,16 @@ export class SetupTrick extends State {
     if (!isCurrentPlayerActive) return;
 
     // Collect all unique tricks from all performances
-    const trickSet = new Set<Trick>();
+    const trickSet = new Map<number, Trick>();
     args.availablePerformances.forEach((perf) => {
       const perfData = args.possibleTricksAndSlots[perf.id];
       perfData.possibleTricks.forEach((trick) => {
-        trickSet.add(trick);
+        trickSet.set(trick.id, trick);
       });
     });
 
     // Click on trick cards
-    Array.from(trickSet).forEach((trick) => {
+    Array.from(trickSet.values()).forEach((trick) => {
       const catIcon = formatIcon(staticData.tricks[trick.type]?.category);
 
       const callback = () => {
