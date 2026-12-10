@@ -93,7 +93,7 @@ class BuyComponents extends ActionStateWithRevert
     }
 
     $cost = $args['availableComponents'][$component][$locationId]['effectiveCost'] * $count;
-    if ($bargain > $args['remainingActionPoints'] || $bargain > $cost) {
+    if ($bargain > $args['remainingActionPoints'] || ($bargain > 0 && $bargain >= $cost)) {
       throw new UserException(clienttranslate('Bargain is not correct'));
     }
 

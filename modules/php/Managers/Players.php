@@ -59,7 +59,7 @@ class Players extends \Bga\Games\trickerionlegendsofillusion\Framework\Managers\
   {
     $initiative = 1;
     $players = self::getAll()
-      ->orderBy('initiative', 'ASC')
+      ->orderBy('initiative', 'DESC')
       ->orderBy('score', 'ASC')
       ->forEach(function ($player) use (&$initiative) {
         $player->setInitiative($initiative);
