@@ -14,6 +14,7 @@ use Bga\Games\trickerionlegendsofillusion\Framework\Engine\Engine;
 use Bga\Games\trickerionlegendsofillusion\Game;
 use Bga\Games\trickerionlegendsofillusion\Managers\Globals;
 use Bga\Games\trickerionlegendsofillusion\Managers\Magicians;
+use Bga\Games\trickerionlegendsofillusion\Models\Character;
 use Bga\Games\trickerionlegendsofillusion\Constants\States;
 
 class ChooseMagician extends ActionStateWithRevert
@@ -90,6 +91,7 @@ class ChooseMagician extends ActionStateWithRevert
                 'state' => HireCharacter::class,
                 'args' => [
                   'sourceName' => clienttranslate('setup'),
+                  'types' => [Character::TYPE_ENGINEER, Character::TYPE_MANAGER, Character::TYPE_ASSISTANT],
                 ],
               ],
               [

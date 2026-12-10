@@ -82,7 +82,7 @@ class DrawAssignmentCardsAction
     }
 
     $discardedCards->forEach(function ($card) {
-      Assignments::insertAtBottom($card->getId(), $card->getBoardLocation());
+      Assignments::insertAtBottom($card->getId(), Assignments::getSpecialAssignmentInitialLocation($card->getBoardLocation()));
     });
 
     $keptAssignments = Assignments::moveAllInLocation(Assignments::LOCATION_DRAWN, Assignments::LOCATION_HAND);
