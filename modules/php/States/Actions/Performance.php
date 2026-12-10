@@ -11,6 +11,7 @@ use Bga\Games\trickerionlegendsofillusion\Framework\Engine\AbstractNode;
 use Bga\Games\trickerionlegendsofillusion\Framework\Engine\ActionStateWithRevert;
 use Bga\Games\trickerionlegendsofillusion\Game;
 use Bga\Games\trickerionlegendsofillusion\Managers\Performances;
+use Bga\Games\trickerionlegendsofillusion\Managers\TrickMarkers;
 use Bga\Games\trickerionlegendsofillusion\Constants\States;
 use Bga\Games\trickerionlegendsofillusion\Framework\Db\Log;
 
@@ -28,9 +29,25 @@ class Performance extends ActionStateWithRevert
     );
   }
 
-  public function onEnteringState()
+  /** Active performances that carry at least one Trick marker of the given player. */
+  private function getPerformablePerformances(int $playerId): array
+  {
+    return Performances::getInLocation(Performances::LOCATION_ACTIVE)
+      ->filter(fn($performance) => TrickMarkers::getOnPerformance($performance->getId())->where('playerId', $playerId)->count() > 0)
+      ->toArray();
+  }
+
+  public function onEnteringState(int $activePlayerId)
   {
     $skip = $this->getNodeArgs('skip') ?? false;
+    if (!$skip && empty($this->getPerformablePerformances($activePlayerId))) {
+      $this->bga->notify->all('message', clienttranslate('${player_name} has no Trick markers on any Performance card and cannot perform for ${day}'), [
+        'player_id' => $activePlayerId,
+        'day' => $this->getNodeArgs('day'),
+      ]);
+
+      return $this->resolve(['skipped' => true, 'automatic' => true]);
+    }
     if ($skip) {
       $this->bga->notify->all('message', clienttranslate('No player is performing for ${day}, skipping'), [
         'day' => $this->getNodeArgs('day'),
@@ -44,7 +61,7 @@ class Performance extends ActionStateWithRevert
   {
     $args = [
       'day' => $this->getNodeArgs('day'),
-      'availablePerformances' => Performances::getInLocation(Performances::LOCATION_ACTIVE)->toArray(),
+      'availablePerformances' => $this->getPerformablePerformances($activePlayerId),
     ];
     return $args;
   }
