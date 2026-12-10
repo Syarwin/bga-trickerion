@@ -85,6 +85,7 @@ final class Tableview
         <button type="button" class="button" id="reload-css" title="Reload CSS"><i class="fa fa-rotate-right fa-repeat"></i> CSS</button>
         {players}
         <button type="button" class="button" id="open-functions" title="Debug functions" aria-label="Debug functions"><i class="fa fa-bug"></i></button>
+        <button type="button" class="button" id="debug-undo" title="Take back the last action (debug_undo)" aria-label="Debug undo"><i class="fa fa-undo"></i> Undo</button>
     </div>
     <button type="button" id="fold" title="Fold"><i class="fa fa-caret-down"></i></button>
 </div>
@@ -101,7 +102,9 @@ final class Tableview
         }
     });
 
-    for (const [name, fn] of Object.entries({functions})) {
+    // debug_undo has its own button next to the bug one, so it is not listed with the others
+    const functions = Object.entries({functions}).filter(([name]) => name !== 'undo');
+    for (const [name, fn] of functions) {
         const form = document.createElement('form');
         const label = document.createElement('b');
         label.textContent = name;
@@ -131,6 +134,13 @@ final class Tableview
         panel.insertBefore(form, error);
     }
     document.getElementById('open-functions').addEventListener('click', () => panel.hidden = !panel.hidden);
+
+    document.getElementById('debug-undo').addEventListener('click', async () => {
+        const query = new URLSearchParams({table: '{table}', testuser: '{player}'});
+        const reply = await (await fetch('/{game}/{game}/debug_undo.html?' + query)).json();
+        error.textContent = reply.status == 1 ? '' : reply.error;
+        panel.hidden = reply.status == 1;
+    });
 
     document.getElementById('reload-css').addEventListener('click', () => {
         const doc = document.getElementById('game').contentDocument;
