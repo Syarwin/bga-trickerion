@@ -514,6 +514,8 @@ namespace Bga\GameFramework {
                 throw new \LogicException('More than 1000 state transitions in one request: a loop?');
             }
             Db::query("REPLACE INTO `global` (`global_id`, `global_value`) VALUES (1, {$state->id})");
+            // A new main state ends every player's private state, as BGA's client drops them on gameStateChange
+            Db::query('DELETE FROM `global` WHERE `global_id` > 1000000');
             Harness::current()->recordTransition($state->id);
 
             $args = [];
@@ -578,7 +580,7 @@ namespace Bga\GameFramework {
         private function notifyMultiactive(): void
         {
             if ($this->isMultiactiveState()) {
-                Harness::current()->recordNotification(null, 'gameStateMultipleActiveUpdate', '', ['active' => $this->getActivePlayerList()]);
+                Harness::current()->recordNotification(null, 'gameStateMultipleActiveUpdate', '', $this->getActivePlayerList());
             }
         }
 
@@ -605,6 +607,7 @@ namespace Bga\GameFramework {
         public function setPlayerNonMultiactive(int $player, int|string|callable $nextState): bool
         {
             Db::query("UPDATE `player` SET `player_is_multiactive` = 0 WHERE `player_id` = {$player}");
+            $this->setPrivateState($player, null);
 
             return $this->transitionIfNoneActive($nextState);
         }
@@ -625,8 +628,10 @@ namespace Bga\GameFramework {
         /**
          * Private states (a multiactive state in which each player is at a state of their own):
          * ASSUMPTION: only the player's current private state is kept, in `global` row
-         * 1000000 + player id, so it rolls back with the action. Their args and actions are not
-         * modelled: the client is offered what the game's own state class says.
+         * 1000000 + player id, so it rolls back with the action. Entering one sends that player
+         * BGA's private `newPrivateState` notification ({id, args}: the client adds the state's
+         * metadata from `gamestates`); a page load sends it as `gamestate.private_state`, and
+         * the player's actions go to it ({@see Harness::act()}).
          */
         public function initializePrivateStateForAllActivePlayers(): void
         {
@@ -650,10 +655,29 @@ namespace Bga\GameFramework {
 
         private function setPrivateState(int $playerId, int|string|null $state): void
         {
-            if (is_string($state)) {
-                $state = $this->stateFor($state)->id;
+            if ($state === null) {
+                Db::query('DELETE FROM `global` WHERE `global_id` = ' . (1000000 + $playerId));
+
+                return;
             }
-            Db::query('REPLACE INTO `global` (`global_id`, `global_value`) VALUES (' . (1000000 + $playerId) . ', ' . (int) $state . ')');
+            $state = $this->stateFor($state);
+            Db::query('REPLACE INTO `global` (`global_id`, `global_value`) VALUES (' . (1000000 + $playerId) . ', ' . $state->id . ')');
+            Harness::current()->recordNotification($playerId, 'newPrivateState', '', [
+                'id'   => $state->id,
+                'args' => $this->privateArgs($playerId) ?? [],
+            ]);
+        }
+
+        /** The args of `$playerId`'s private state (its `getArgs(int $playerId)`), null when they have none. */
+        public function privateArgs(int $playerId): ?array
+        {
+            $id = $this->getPrivateState($playerId);
+            if ($id === null) {
+                return null;
+            }
+            $state = $this->stateFor($id);
+
+            return method_exists($state, 'getArgs') ? Harness::current()->invoke($state, 'getArgs', ['playerId' => $playerId]) : [];
         }
 
         /** Throws unless the current state has `$action_name` as a `#[PossibleAction]`. */

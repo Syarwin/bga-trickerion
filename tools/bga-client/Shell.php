@@ -163,6 +163,10 @@ final class Shell
     {
         $page      = $this->h->loadPage($playerId);
         $gamedatas = $page['gamedatas'] + $this->frameworkDatas($page['args'], $playerId);
+        if ($page['private'] ?? null) {
+            // As BGA: the viewer's private state, with its metadata, next to the main one
+            $gamedatas['gamestate']['private_state'] = $page['private'] + $gamedatas['gamestates'][$page['private']['id']];
+        }
         $players   = $gamedatas['players'];
         $name      = (string) ($players[$playerId]['name'] ?? "Player {$playerId}");
 

@@ -503,6 +503,14 @@ final class Harness
 
             $state = $game->gamestate->getCurrentMainState()
                 ?? throw new SystemException('No current state');
+            // A player in a private state acts in it (BGA dispatches to the private state's class)
+            $private = $game->gamestate->getPrivateState($playerId);
+            if ($private !== null && $game->gamestate->isPlayerActive($playerId)) {
+                $privateState = $game->gamestate->stateFor($private);
+                if (self::isPossibleAction($privateState, $action)) {
+                    $state = $privateState;
+                }
+            }
             if (!self::isPossibleAction($state, $action)) {
                 throw new SystemException("{$action} is not a possible action in " . $state::class);
             }
@@ -857,7 +865,10 @@ final class Harness
                 $args[] = $this->currentPlayerId();
             } elseif ($name === 'args') {
                 // As on BGA: a state's `$args` is what its getArgs() returns, not the request's parameters
-                $args[] = $method !== 'getArgs' && method_exists($target, 'getArgs') ? $this->invoke($target, 'getArgs', []) : $provided;
+                // (a private state's getArgs takes the acting player as `$playerId`)
+                $args[] = $method !== 'getArgs' && method_exists($target, 'getArgs')
+                    ? $this->invoke($target, 'getArgs', $this->currentPlayerId === null ? [] : ['playerId' => $this->currentPlayerId])
+                    : $provided;
             } elseif ($param->isDefaultValueAvailable()) {
                 $args[] = $param->getDefaultValue();
             } elseif ($param->allowsNull()) {
@@ -953,7 +964,9 @@ final class Harness
      * `getAllDatas()` for them and the current state's args ({@see argsFor()}),
      * both through JSON as BGA sends them, so a value JSON cannot carry fails here.
      *
-     * @return array{gamedatas: array, args: ?array}
+     * `private`: the player's private state ({id, args}) while they are active in one, else null.
+     *
+     * @return array{gamedatas: array, args: ?array, private: ?array}
      */
     public function loadPage(int $playerId): array
     {
@@ -966,6 +979,9 @@ final class Harness
                 // Protected on the game, as the framework allows: BGA calls it from inside.
                 'gamedatas' => (new \ReflectionMethod($game, 'getAllDatas'))->invoke($game, $playerId),
                 'args'      => self::argsFor($args, $playerId, $game->gamestate->isPlayerActive($playerId)),
+                'private'   => $game->gamestate->isMultiactiveState() && $game->gamestate->isPlayerActive($playerId) && $game->gamestate->getPrivateState($playerId) !== null
+                    ? ['id' => (int) $game->gamestate->getPrivateState($playerId), 'args' => $game->gamestate->privateArgs($playerId)]
+                    : null,
             ];
         }, $playerId);
 
