@@ -63,6 +63,9 @@ export class PlayerNotifications {
       (gamedatas.players[playerId] as any).score = String(newValue);
     }
 
+    // BGA's own score star in the player panel
+    (bga.gameui as any).scoreCtrl?.[playerId]?.toValue(Number(newValue));
+
     const fameCounter = players.getCounter(playerId, 'fame');
     if (fameCounter) {
       fameCounter.toValue(newValue);
