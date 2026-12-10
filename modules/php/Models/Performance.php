@@ -230,12 +230,12 @@ class Performance extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\DB
       $yields = $trick->getYields();
       $yieldModifier = self::getPerformanceModifier($trick->getPlayerId(), $performerId);
 
-      $message = clienttranslate('${player_name} performs ${trick} and gets trick rewards');
+      $message = clienttranslate('${player_name} performs ${trick} and gets ${yields}');
       if ($yieldModifier) {
         foreach ($yields as $yieldType => $amount) {
           $yields[$yieldType] = max($amount + ($yieldModifier[$yieldType] ?? 0), 0);
         }
-        $message = clienttranslate('${player_name} performs ${trick} and gets trick rewards (day modifier applied)');
+        $message = clienttranslate('${player_name} performs ${trick} and gets ${yields} (day modifier applied)');
       }
 
       $player = Players::get($trick->getPlayerId());
@@ -246,7 +246,7 @@ class Performance extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\DB
         'yields' => $yields,
         'yieldModifier' => $yieldModifier,
       ]);
-      $player->addYields($yields);
+      $player->addYields($yields, true);
 
       $trickMarkersToReturn->append($trickMarker);
     }
@@ -254,31 +254,23 @@ class Performance extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\DB
     $matchingLinks = $this->getNumberOfMatchingLinks();
     $performer = Players::get($performerId);
 
-    if ($matchingLinks > 0) {
-      Game::get()->bga->notify->all('message', clienttranslate('Performer, ${player_name}, gets fame for linked tricks'), [
+    $performerYields = ['fame' => $matchingLinks, 'coins' => 0, 'shards' => 0];
+    foreach ([$this->getBonus(), $this->getSupportingSpecialistsYields($performerId)] as $extra) {
+      foreach ($extra ?? [] as $type => $amount) {
+        $performerYields[$type] = ($performerYields[$type] ?? 0) + $amount;
+      }
+    }
+
+    Game::get()->bga->notify->all(
+      'message',
+      clienttranslate('Performer, ${player_name}, gets ${yields} for ${performance}'),
+      [
         'player_id' => $performerId,
-      ]);
-      $performer->addFame($matchingLinks);
-    }
-
-    Game::get()->bga->notify->all('message', clienttranslate('Performer, ${player_name}, gets rewards for ${performance}'), [
-      'player_id' => $performerId,
-      'performance' => $this,
-    ]);
-    $performer->addYields($this->getBonus());
-
-    $yieldsForSupportingCharacters = $this->getSupportingSpecialistsYields($performerId);
-    if ($yieldsForSupportingCharacters) {
-      Game::get()->bga->notify->all(
-        'message',
-        clienttranslate('Performer, ${player_name}, gets rewards for supporting specialist'),
-        [
-          'player_id' => $performerId,
-          'performance' => $this,
-        ],
-      );
-      $performer->addYields($yieldsForSupportingCharacters);
-    }
+        'performance' => $this,
+        'yields' => $performerYields,
+      ],
+    );
+    $performer->addYields($performerYields, true);
 
     TrickMarkers::returnToSupplies($trickMarkersToReturn);
 

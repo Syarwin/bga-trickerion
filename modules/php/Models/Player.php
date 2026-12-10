@@ -66,11 +66,14 @@ class Player extends \Bga\Games\trickerionlegendsofillusion\Framework\Models\Pla
     return Magicians::getFiltered($this->getId(), Magicians::LOCATION_PLAYER)->first();
   }
 
-  public function addCoins(int $count)
+  public function addCoins(int $count, bool $silent = false)
   {
+    if ($count === 0) {
+      return;
+    }
     $this->incCoins($count);
 
-    Game::get()->bga->notify->all('coinsChanged', clienttranslate('${player_name} gets ${abs_coins}${coin}'), [
+    Game::get()->bga->notify->all('coinsChanged', $silent ? '' : clienttranslate('${player_name} gets ${abs_coins}${coin}'), [
       'player_id' => $this->id,
       'abs_coins' => abs($count),
       'coins' => $count,
@@ -96,11 +99,14 @@ class Player extends \Bga\Games\trickerionlegendsofillusion\Framework\Models\Pla
     );
   }
 
-  public function addShards(int $count)
+  public function addShards(int $count, bool $silent = false)
   {
+    if ($count === 0) {
+      return;
+    }
     $this->incShards($count);
 
-    Game::get()->bga->notify->all('shardsChanged', clienttranslate('${player_name} gets ${abs_shards}${shard}'), [
+    Game::get()->bga->notify->all('shardsChanged', $silent ? '' : clienttranslate('${player_name} gets ${abs_shards}${shard}'), [
       'player_id' => $this->id,
       'abs_shards' => abs($count),
       'shards' => $count,
@@ -122,22 +128,28 @@ class Player extends \Bga\Games\trickerionlegendsofillusion\Framework\Models\Pla
     ]);
   }
 
-  public function addFame(int $count)
+  public function addFame(int $count, bool $silent = false)
   {
+    if ($count === 0) {
+      return;
+    }
     $this->incScore($count);
 
-    Game::get()->bga->notify->all('fameChanged', clienttranslate('${player_name} gets ${fame} fame'), [
+    Game::get()->bga->notify->all('fameChanged', $silent ? '' : clienttranslate('${player_name} gets ${fame} <fame>'), [
       'player_id' => $this->id,
       'fame' => $count,
       'newValue' => $this->getScore(),
     ]);
   }
 
-  public function addYields(array $yields)
+  /**
+   * @param bool $silent counters still update on the client, but nothing is logged (the caller logs one line with the amounts)
+   */
+  public function addYields(array $yields, bool $silent = false)
   {
-    $this->addFame($yields['fame'] ?? 0);
-    $this->addCoins($yields['coins'] ?? 0);
-    $this->addShards($yields['shards'] ?? 0);
+    $this->addFame($yields['fame'] ?? 0, $silent);
+    $this->addCoins($yields['coins'] ?? 0, $silent);
+    $this->addShards($yields['shards'] ?? 0, $silent);
   }
 
   public function hasSpecialist(string $characterType): bool

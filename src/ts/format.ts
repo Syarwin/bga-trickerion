@@ -186,6 +186,16 @@ export const logOverride = {
 
     return `<span class="log-performance" data-performance-id="${perf.id}" data-performance-type="${perf.type}" data-theater="${data.theater}">${_(data.name)}</span>`;
   },
+  // Non-zero Yields as icons with amounts ("2 <fame> 1 <coin>")
+  yields: (args: { yields: { fame?: number; coins?: number; shards?: number } }) => {
+    const y = args.yields ?? {};
+    const parts = [
+      y.fame ? formatIcon('fame', y.fame) : '',
+      y.coins ? formatIcon('coin', y.coins) : '',
+      y.shards ? formatIcon('shard', y.shards) : '',
+    ].filter((p) => p);
+    return parts.length ? parts.join(' ') : _('nothing');
+  },
   prophecy: (args: { prophecy: Prophecy }) => {
     return args.prophecy.type;
   },
