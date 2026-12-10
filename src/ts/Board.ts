@@ -1,7 +1,7 @@
 import { formatIcon, formatString } from './format.js';
 import { cards } from './Cards.js';
 import { meeples } from './Meeples.js';
-import { addCustomTooltip, gamegui, getCurrentPlayerId, getPlayers } from './framework/utils.js';
+import { addCustomTooltip, gamegui, getCurrentPlayerId, getPlayers, orderPlayersWithCurrentPlayerFirst } from './framework/utils.js';
 import { getAnimationManager } from './libLoader.js';
 import { dice } from './Dice.js';
 
@@ -313,9 +313,9 @@ export const board = {
     // INITIATIVE ORDER TRACK
     this.setupInitiativeTrack(gamedatas);
 
-    // Magician boards
+    // Magician boards: current player first, then the rest in table order (player.no)
     console.log(gamedatas.characters);
-    Object.values(gamedatas.players).forEach((player) => {
+    orderPlayersWithCurrentPlayerFirst(Object.values(gamedatas.players)).forEach((player) => {
       this.setupMagicianBoard(player);
 
       const specialists = gamedatas.characters.hiredSpecialists[player.id];
