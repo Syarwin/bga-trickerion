@@ -264,13 +264,35 @@ class Characters extends CachedPieces
         $totalWages += $character->getWage(true);
       }
 
-      Players::get($playerId)->payCoins(
-        $totalWages,
+      $player = Players::get($playerId);
+      // Rule: a player who cannot pay loses 2 Fame per unpaid Coin, to a minimum of 0.
+      $paid = max(0, min($player->getCoins(), $totalWages));
+      $unpaid = $totalWages - $paid;
+
+      $player->payCoins(
+        $paid,
         clienttranslate('${player_name} pays ${abs_coins} for wages for ${characterCount} characters'),
         [
           'characterCount' => count($characters),
         ],
       );
+
+      if ($unpaid > 0) {
+        $fameLoss = min(2 * $unpaid, max(0, $player->getScore()));
+        if ($fameLoss > 0) {
+          $player->addFame(-$fameLoss, true);
+        }
+        Game::get()->bga->notify->all(
+          'message',
+          clienttranslate('${player_name} cannot pay ${unpaid} coin(s) of wages and loses ${fameLoss} <fame>'),
+          [
+            'player_id' => $playerId,
+            'player_name' => $player->getName(),
+            'unpaid' => $unpaid,
+            'fameLoss' => $fameLoss,
+          ],
+        );
+      }
     });
   }
 
