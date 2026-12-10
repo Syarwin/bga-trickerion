@@ -2,6 +2,7 @@ import { State } from '../framework/State.js';
 import { onClick } from '../framework/event.js';
 import { formatIcon } from '../format.js';
 import { meeples } from '../Meeples.js';
+import { staticData } from '../staticData.js';
 
 /**
  * Reschedule - 4-phase flow:
@@ -106,6 +107,7 @@ interface ClientRescheduleSelectDirectionArgs extends ClientRescheduleSelectSlot
 
 export class ClientRescheduleSelectDirection extends State {
   private _previewMeeple: HTMLElement | null = null;
+  private _previewCategory = '';
   private _selectedLink: Link | null = null;
 
   onEnteringState(args: ClientRescheduleSelectDirectionArgs, isCurrentPlayerActive: boolean) {
@@ -154,6 +156,8 @@ export class ClientRescheduleSelectDirection extends State {
 
   private _createPreview(slotEl: HTMLElement, tm: TrickMarker) {
     this._removePreview();
+    const trickType = $(`trick-${tm.trickId}`)?.dataset.type;
+    this._previewCategory = (trickType && staticData.tricks[trickType]?.category) || '';
 
     const sourceMeepleEl = $(`meeple-trickMarker-${tm.id}`);
     this._previewMeeple = sourceMeepleEl?.cloneNode(true) as HTMLElement;
@@ -173,7 +177,7 @@ export class ClientRescheduleSelectDirection extends State {
   private _updatePreviewRotation(_slotEl: HTMLElement, direction: string) {
     if (!this._previewMeeple) return;
 
-    const rotation = meeples.computeTrickMarkerRotation('', direction);
+    const rotation = meeples.computeTrickMarkerRotation(this._previewCategory, direction);
     this._previewMeeple.dataset.rotation = String(rotation);
 
     $('generalactions')

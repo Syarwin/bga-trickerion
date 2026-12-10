@@ -62,7 +62,7 @@ class Advertise extends ActionStateWithRevert
     $this->notify->all(
       'advertised',
       clienttranslate(
-        '${player_name} advertises and places their poster on the board for ${cost} coins and receives <fame> fame',
+        '${player_name} advertises and places their poster on the board for ${cost} coins and receives ${fame} <fame>',
       ),
       [
         'player_id' => $activePlayerId,

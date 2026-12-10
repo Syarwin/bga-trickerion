@@ -133,8 +133,8 @@ export const logOverride = {
     return result;
   },
   previousTrick: (args: { previousTrick?: Trick }) => {
-    const trick = args.previousTrick;
-    if (!trick) return 'unknown';
+    if (!args.previousTrick) return 'unknown';
+    const trick = Object.assign(args.previousTrick, staticData.tricks[args.previousTrick.type]);
 
     // Get the trick type and name
     const type = trick.type || 'unknown';

@@ -99,6 +99,7 @@ interface ClientSetupTrickSelectDirectionArgs extends ClientSetupTrickSelectSlot
 
 export class ClientSetupTrickSelectDirection extends State {
   private _previewMeeple: HTMLElement | null = null;
+  private _previewCategory = '';
   private _selectedLink: Link | null = null;
 
   onEnteringState(args: ClientSetupTrickSelectDirectionArgs, isCurrentPlayerActive: boolean) {
@@ -145,6 +146,7 @@ export class ClientSetupTrickSelectDirection extends State {
 
   private _createPreview(slotEl: HTMLElement, trick: Trick) {
     this._removePreview();
+    this._previewCategory = staticData.tricks[trick.type]?.category ?? '';
 
     const trickCard = $(`trick-${trick.id}`);
     const sourceMeepleEl = trickCard?.querySelector('.meeple-trick-marker');
@@ -165,7 +167,7 @@ export class ClientSetupTrickSelectDirection extends State {
   private _updatePreviewRotation(_slotEl: HTMLElement, direction: string) {
     if (!this._previewMeeple) return;
 
-    const rotation = meeples.computeTrickMarkerRotation('', direction);
+    const rotation = meeples.computeTrickMarkerRotation(this._previewCategory, direction);
     this._previewMeeple.dataset.rotation = String(rotation);
 
     $('generalactions')

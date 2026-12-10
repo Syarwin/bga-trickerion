@@ -1,3 +1,4 @@
+import { bga } from './framework/utils.js';
 /**
  * Lib loader for bga-animations and bga-dice.
  *
@@ -70,7 +71,7 @@ export async function getAnimationManager(): Promise<any> {
   if (!animationManagerInstance) {
     const BgaAnimations = await useAnimations();
     animationManagerInstance = new BgaAnimations.Manager({
-      animationsActive: true,
+      animationsActive: () => (bga.gameui as any).bgaAnimationsActive(),
     });
   }
   return animationManagerInstance;
