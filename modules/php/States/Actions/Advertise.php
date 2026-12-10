@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bga\Games\trickerionlegendsofillusion\States\Actions;
 
 use Bga\GameFramework\StateType;
+use Bga\GameFramework\UserException;
 use Bga\GameFramework\States\PossibleAction;
 use Bga\Games\trickerionlegendsofillusion\Framework\Engine\AbstractNode;
 use Bga\Games\trickerionlegendsofillusion\Framework\Engine\ActionStateWithRevert;
@@ -53,6 +54,9 @@ class Advertise extends ActionStateWithRevert
     $fame = 2;
 
     $player = Players::get($activePlayerId);
+    if ($player->getCoins() < $args['cost']) {
+      throw new UserException(clienttranslate('You do not have enough coins to advertise'));
+    }
     $player->payCoins($args['cost']);
     $player->addFame($fame);
 
