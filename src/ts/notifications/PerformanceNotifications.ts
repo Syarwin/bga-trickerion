@@ -22,19 +22,20 @@ export class PerformanceNotifications {
     }
   }
 
-  async notif_performancesRotated(_args: PerformancesRotatedArgs) {
+  async notif_performancesRotated(args: PerformancesRotatedArgs) {
     const gamedatas = bga.gameui.gamedatas as TrickerionGamedatas;
-    const activePerfs = gamedatas.performances.active;
 
-    for (const perf of activePerfs) {
-      const existing = $(`performance-${perf.id}`);
-      if (existing) existing.remove();
+    // The backend sends a Collection keyed by id, which serializes as an object, not an array
+    const performances = Object.values(args.performances);
 
-      const container = perfContainer(perf.state ?? 1);
-      const containerEl = $(container);
-      if (containerEl) {
-        containerEl.insertAdjacentHTML('beforeend', cards.tplPerformanceCard(perf));
-      }
+    // Remove every card first so a card moving into a slot another one is leaving can't overlap
+    for (const perf of performances) $(`performance-${perf.id}`)?.remove();
+
+    for (const perf of performances) {
+      const known = gamedatas.performances.active.find((p) => p.id === perf.id);
+      if (known) Object.assign(known, perf);
+
+      $(perfContainer(perf.state ?? 1))?.insertAdjacentHTML('beforeend', cards.tplPerformanceCard(perf));
     }
     attachRegisteredTooltips();
   }

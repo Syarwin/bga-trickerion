@@ -81,18 +81,15 @@ export class CharacterNotifications {
     }
   }
 
-  async notif_charactersReturned(_args: CharacterReturnedArgs) {
-    document.querySelectorAll('.trickerion-meeple.meeple-character').forEach((el) => {
-      const parent = el.parentElement;
-      if (parent && (parent.id.startsWith('board-') || parent.closest('[id^="board-"]'))) {
-        el.remove();
-      }
-    });
-
+  async notif_charactersReturned(args: CharacterReturnedArgs) {
     const gamedatas = bga.gameui.gamedatas as TrickerionGamedatas;
-    for (const character of gamedatas.characters.visible) {
+    for (const character of args.characters) {
+      // Keep the client copy in sync with the new (idle) location
+      const known = gamedatas.characters?.visible?.find((c) => c.id === character.id);
+      if (known) Object.assign(known, character);
+
+      $(`meeple-${character.type}-${character.id}`)?.remove();
       if (character.location === 'supply' || character.location === 'incoming') continue;
-      if ($(`meeple-${character.type}-${character.id}`)) continue;
       meeples.addMeeple(character);
     }
   }
