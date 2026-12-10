@@ -1,4 +1,4 @@
-import { bga } from '../framework/utils';
+import { bga } from '../framework/utils.js';
 
 const IDLE_TO_SLOT: Record<string, string> = {
   'idle-player-board': 'magician',
@@ -44,7 +44,7 @@ export class AssignmentNotifications {
     }
 
     const assignmentData = args._private?.assignment;
-    const { cards } = await import('../Cards');
+    const { cards } = await import('../Cards.js');
     if (assignmentData) {
       slot.innerHTML = cards.tplFacedownAssignmentCard(assignmentData);
     } else {

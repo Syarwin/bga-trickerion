@@ -1,5 +1,5 @@
-import { State } from '../State';
-import { checkIfIrreversible, updateDescription } from '../engine';
+import { State } from '../State.js';
+import { checkIfIrreversible, updateDescription } from '../engine.js';
 
 export class ResolveChoice extends State {
   /**

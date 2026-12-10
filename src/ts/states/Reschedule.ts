@@ -1,7 +1,7 @@
-import { State } from '../framework/State';
-import { onClick } from '../framework/event';
-import { formatIcon } from '../format';
-import { meeples } from '../Meeples';
+import { State } from '../framework/State.js';
+import { onClick } from '../framework/event.js';
+import { formatIcon } from '../format.js';
+import { meeples } from '../Meeples.js';
 
 /**
  * Reschedule - 4-phase flow:

@@ -1,7 +1,7 @@
-import { cards } from '../Cards';
-import { meeples } from '../Meeples';
-import { bga, closeCurrentTooltip } from '../framework/utils';
-import { getAnimationManager } from '../libLoader';
+import { cards } from '../Cards.js';
+import { meeples } from '../Meeples.js';
+import { bga, closeCurrentTooltip } from '../framework/utils.js';
+import { getAnimationManager } from '../libLoader.js';
 
 export class TrickNotifications {
   constructor() {}

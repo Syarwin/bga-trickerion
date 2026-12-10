@@ -1,66 +1,66 @@
-import { ConfirmTurn } from './framework/states/ConfirmTurn';
-import { StateProcessor } from './framework/StateProcessor';
+import { ConfirmTurn } from './framework/states/ConfirmTurn.js';
+import { StateProcessor } from './framework/StateProcessor.js';
 import {
   clearPersistantActionButtonsNode,
   clearPossible,
   clearRestartActionButtonsNode,
   debug,
   initUtils,
-} from './framework/utils';
-import { ResolveChoice } from './framework/states/ResolveChoice';
-import { overrideGamePrototype } from './framework/overrideGamePrototype';
-import { DummyEnd } from './framework/states/DummyEnd';
-import { showEngine } from './framework/engine';
-import { AnytimeActions } from './framework/states/AnytimeActions';
-import { ChooseMagician } from './states/ChooseMagician';
-import { LearnTrick } from './states/LearnTrick';
-import { PickComponents } from './states/PickComponents';
-import { HireCharacter } from './states/HireCharacter';
-import { PrepareTrick } from './states/PrepareTrick';
-import { Advertise } from './states/Advertise';
-import { PlaceCharacter } from './states/PlaceCharacter';
-import { AssignCharacters } from './states/AssignCharacters';
-import { StartAssignment } from './states/StartAssignment';
-import { PlayLocationAction } from './states/PlayLocationAction';
-import { DrawAssignmentCards } from './states/DrawAssignmentCards';
-import { MakeDieUnavailable } from './states/MakeDieUnavailable';
-import { TakeCoins } from './states/TakeCoins';
-import { RerollDie } from './states/RerollDie';
-import { SetDie, ClientSetDieFace } from './states/SetDie';
+} from './framework/utils.js';
+import { ResolveChoice } from './framework/states/ResolveChoice.js';
+import { overrideGamePrototype } from './framework/overrideGamePrototype.js';
+import { DummyEnd } from './framework/states/DummyEnd.js';
+import { showEngine } from './framework/engine.js';
+import { AnytimeActions } from './framework/states/AnytimeActions.js';
+import { ChooseMagician } from './states/ChooseMagician.js';
+import { LearnTrick } from './states/LearnTrick.js';
+import { PickComponents } from './states/PickComponents.js';
+import { HireCharacter } from './states/HireCharacter.js';
+import { PrepareTrick } from './states/PrepareTrick.js';
+import { Advertise } from './states/Advertise.js';
+import { PlaceCharacter } from './states/PlaceCharacter.js';
+import { AssignCharacters } from './states/AssignCharacters.js';
+import { StartAssignment } from './states/StartAssignment.js';
+import { PlayLocationAction } from './states/PlayLocationAction.js';
+import { DrawAssignmentCards } from './states/DrawAssignmentCards.js';
+import { MakeDieUnavailable } from './states/MakeDieUnavailable.js';
+import { TakeCoins } from './states/TakeCoins.js';
+import { RerollDie } from './states/RerollDie.js';
+import { SetDie, ClientSetDieFace } from './states/SetDie.js';
 import {
   BuyComponents,
   ClientBuyComponentsLocation,
   ClientBuyComponentsCount,
   ClientBuyComponentsBargain,
-} from './states/BuyComponents';
-import { ClientOrderComponentSlot, OrderComponent } from './states/OrderComponent';
-import { QuickOrderComponent } from './states/QuickOrderComponent';
-import { DiscardComponents } from './states/DiscardComponents';
-import { DiscardTrick } from './states/DiscardTrick';
-import { MoveTrick } from './states/MoveTrick';
-import { MoveComponents } from './states/MoveComponents';
-import { MoveApprentice } from './states/MoveApprentice';
+} from './states/BuyComponents.js';
+import { ClientOrderComponentSlot, OrderComponent } from './states/OrderComponent.js';
+import { QuickOrderComponent } from './states/QuickOrderComponent.js';
+import { DiscardComponents } from './states/DiscardComponents.js';
+import { DiscardTrick } from './states/DiscardTrick.js';
+import { MoveTrick } from './states/MoveTrick.js';
+import { MoveComponents } from './states/MoveComponents.js';
+import { MoveApprentice } from './states/MoveApprentice.js';
 import {
   SetupTrick,
   ClientSetupTrickSelectSlot,
   ClientSetupTrickSelectDirection,
-} from './states/SetupTrick';
+} from './states/SetupTrick.js';
 import {
   Reschedule,
   ClientRescheduleSelectPerformance,
   ClientRescheduleSelectSlot,
   ClientRescheduleSelectDirection,
-} from './states/Reschedule';
-import { Performance } from './states/Performance';
-import { board } from './Board';
-import notifications from './notifications';
-import { EnhanceCharacter } from './states/EnhanceCharacter';
-import { FortuneTelling } from './states/FortuneTelling';
-import { FinishSetup } from './states/FinishSetup';
-import { PlaceCharacters } from './states/PlaceCharacters';
-import { cards } from './Cards';
-import { meeples } from './Meeples';
-import { players } from './Players';
+} from './states/Reschedule.js';
+import { Performance } from './states/Performance.js';
+import { board } from './Board.js';
+import notifications from './notifications/index.js';
+import { EnhanceCharacter } from './states/EnhanceCharacter.js';
+import { FortuneTelling } from './states/FortuneTelling.js';
+import { FinishSetup } from './states/FinishSetup.js';
+import { PlaceCharacters } from './states/PlaceCharacters.js';
+import { cards } from './Cards.js';
+import { meeples } from './Meeples.js';
+import { players } from './Players.js';
 
 export class Game {
   bga: ExtendedBga;

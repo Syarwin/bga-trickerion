@@ -1,6 +1,6 @@
-import { State } from '../framework/State';
-import { formatIcon } from '../format';
-import { staticData } from '../staticData';
+import { State } from '../framework/State.js';
+import { formatIcon } from '../format.js';
+import { staticData } from '../staticData.js';
 
 export class DiscardTrick extends State {
   onEnteringState(args: DiscardTrickArgs, isCurrentPlayerActive: boolean) {

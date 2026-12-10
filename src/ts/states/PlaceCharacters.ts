@@ -1,4 +1,4 @@
-import { State } from '../framework/State';
+import { State } from '../framework/State.js';
 
 export class PlaceCharacters extends State {
   onEnteringState(_args: object, _isCurrentPlayerActive: boolean) {}

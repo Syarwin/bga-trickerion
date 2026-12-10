@@ -1,9 +1,9 @@
-import { formatIcon, formatString } from './format';
-import { cards } from './Cards';
-import { meeples } from './Meeples';
-import { addCustomTooltip, gamegui, getCurrentPlayerId, getPlayers } from './framework/utils';
-import { getAnimationManager } from './libLoader';
-import { dice } from './Dice';
+import { formatIcon, formatString } from './format.js';
+import { cards } from './Cards.js';
+import { meeples } from './Meeples.js';
+import { addCustomTooltip, gamegui, getCurrentPlayerId, getPlayers } from './framework/utils.js';
+import { getAnimationManager } from './libLoader.js';
+import { dice } from './Dice.js';
 
 export const board = {
   _isDarkAlley: false,

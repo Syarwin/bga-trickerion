@@ -1,6 +1,6 @@
-import { Game } from '../Game';
-import { onClick } from './event';
-import { irreversibleAction } from './engine';
+import { Game } from '../Game.js';
+import { onClick } from './event.js';
+import { irreversibleAction } from './engine.js';
 
 export class State {
   game: Game;

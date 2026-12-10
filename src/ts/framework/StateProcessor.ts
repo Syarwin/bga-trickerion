@@ -1,5 +1,5 @@
-import { Game } from '../Game';
-import { addCustomTooltip, getPersistantActionButtonsNode, getRestartActionButtonsNode, isCurrentPlayerActive } from './utils';
+import { Game } from '../Game.js';
+import { addCustomTooltip, getPersistantActionButtonsNode, getRestartActionButtonsNode, isCurrentPlayerActive } from './utils.js';
 
 export class StateProcessor {
   game: Game;

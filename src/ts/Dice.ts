@@ -8,9 +8,9 @@
  * Die faces match the PHP definitions in Managers/Dice.php.
  */
 
-import { formatIcon } from './format';
-import { addCustomTooltip } from './framework/utils';
-import { getAnimationManager, useDice } from './libLoader';
+import { formatIcon } from './format.js';
+import { addCustomTooltip } from './framework/utils.js';
+import { getAnimationManager, useDice } from './libLoader.js';
 
 interface DieData {
   id: number;

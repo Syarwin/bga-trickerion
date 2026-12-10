@@ -1,10 +1,10 @@
-import { bga } from '../framework/utils';
-import { players } from '../Players';
-import { board } from '../Board';
-import { meeples } from '../Meeples';
-import { addCustomTooltip } from '../framework/utils';
-import { getAnimationManager } from '../libLoader';
-import { formatIcon } from '../format';
+import { bga } from '../framework/utils.js';
+import { players } from '../Players.js';
+import { board } from '../Board.js';
+import { meeples } from '../Meeples.js';
+import { addCustomTooltip } from '../framework/utils.js';
+import { getAnimationManager } from '../libLoader.js';
+import { formatIcon } from '../format.js';
 
 export class PlayerNotifications {
   async notif_initiativeAdjusted(args: InitiativeAdjustedArgs) {

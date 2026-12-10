@@ -1,5 +1,5 @@
-import { State } from '../framework/State';
-import { formatIcon } from '../format';
+import { State } from '../framework/State.js';
+import { formatIcon } from '../format.js';
 
 /**
  * Advertise visual state.
@@ -42,7 +42,7 @@ export class Advertise extends State {
   async notif_advertised(args: AdvertisedArgs) {
     // A poster was placed on the Initiative Order track, above the player's marker
     const playerId = args.player_id;
-    const { board } = await import('../Board');
+    const { board } = await import('../Board.js');
     await board.placePoster(args.poster);
 
     // Show poster overlay on magician card

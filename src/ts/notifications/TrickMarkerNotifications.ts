@@ -1,6 +1,6 @@
-import { board } from '../Board';
-import { meeples } from '../Meeples';
-import { getAnimationManager } from '../libLoader';
+import { board } from '../Board.js';
+import { meeples } from '../Meeples.js';
+import { getAnimationManager } from '../libLoader.js';
 
 export class TrickMarkerNotifications {
   constructor() {}

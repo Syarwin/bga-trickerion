@@ -1,8 +1,8 @@
-import { State } from '../framework/State';
-import { attachRegisteredTooltips } from '../framework/utils';
-import { onClick } from '../framework/event';
-import { irreversibleAction } from '../framework/engine';
-import { cards } from '../Cards';
+import { State } from '../framework/State.js';
+import { attachRegisteredTooltips } from '../framework/utils.js';
+import { onClick } from '../framework/event.js';
+import { irreversibleAction } from '../framework/engine.js';
+import { cards } from '../Cards.js';
 
 /**
  * DrawAssignmentCards visual state.

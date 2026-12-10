@@ -1,7 +1,7 @@
-import { State } from '../framework/State';
-import { clearPossible } from '../framework/utils';
-import { onClick } from '../framework/event';
-import { dice } from '../Dice';
+import { State } from '../framework/State.js';
+import { clearPossible } from '../framework/utils.js';
+import { onClick } from '../framework/event.js';
+import { dice } from '../Dice.js';
 
 /**
  * MakeDieUnavailable visual state.

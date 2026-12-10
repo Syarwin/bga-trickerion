@@ -1,5 +1,5 @@
-import { bga } from './framework/utils';
-import { staticData } from './staticData';
+import { bga } from './framework/utils.js';
+import { staticData } from './staticData.js';
 
 const SVG_ICONS = [
   'action-point',

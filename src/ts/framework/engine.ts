@@ -1,5 +1,5 @@
-import { logOverride } from '../format';
-import { bga, confirmationDialog, createDivElement, createElement, getPlayerAvatar, getRandomId, mainContainer } from './utils';
+import { logOverride } from '../format.js';
+import { bga, confirmationDialog, createDivElement, createElement, getPlayerAvatar, getRandomId, mainContainer } from './utils.js';
 
 export const updateDescription = (description: Description, args: object): string => {
   //check if desctiption is an object

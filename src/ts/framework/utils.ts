@@ -1,4 +1,4 @@
-import { attach, detachAll, onClick } from './event';
+import { attach, detachAll, onClick } from './event.js';
 
 export let gamegui: ExtendedGameGuiGeneric<Player, Gamedatas> = null;
 export let bga: ExtendedBga = null;

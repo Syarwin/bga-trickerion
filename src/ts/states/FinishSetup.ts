@@ -1,6 +1,6 @@
-import { State } from '../framework/State';
-import { cards } from '../Cards';
-import { attachRegisteredTooltips } from '../framework/utils';
+import { State } from '../framework/State.js';
+import { cards } from '../Cards.js';
+import { attachRegisteredTooltips } from '../framework/utils.js';
 
 /**
  * FinishSetup visual state.

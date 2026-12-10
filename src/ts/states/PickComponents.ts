@@ -1,6 +1,6 @@
-import { State } from '../framework/State';
-import { clearPossible } from '../framework/utils';
-import { formatIcon } from '../format';
+import { State } from '../framework/State.js';
+import { clearPossible } from '../framework/utils.js';
+import { formatIcon } from '../format.js';
 
 /**
  * PickComponents visual state.

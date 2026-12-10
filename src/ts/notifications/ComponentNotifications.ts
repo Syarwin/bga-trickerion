@@ -1,8 +1,8 @@
-import { meeples } from '../Meeples';
-import { players } from '../Players';
-import { formatIcon } from '../format';
-import { bga, closeCurrentTooltip } from '../framework/utils';
-import { getAnimationManager } from '../libLoader';
+import { meeples } from '../Meeples.js';
+import { players } from '../Players.js';
+import { formatIcon } from '../format.js';
+import { bga, closeCurrentTooltip } from '../framework/utils.js';
+import { getAnimationManager } from '../libLoader.js';
 
 export class ComponentNotifications {
   constructor() {}

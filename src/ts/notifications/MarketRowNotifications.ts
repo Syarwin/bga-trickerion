@@ -1,6 +1,6 @@
-import { formatIcon } from '../format';
-import { bga } from '../framework/utils';
-import { meeples } from '../Meeples';
+import { formatIcon } from '../format.js';
+import { bga } from '../framework/utils.js';
+import { meeples } from '../Meeples.js';
 
 const BUY_SLOT_IDS = ['buy-slot-0', 'buy-slot-1', 'buy-slot-2', 'buy-slot-3'];
 const ORDER_SLOT_IDS = ['order-slot-0', 'order-slot-1', 'order-slot-2', 'order-slot-3'];

@@ -5,7 +5,7 @@
  * Handles i18n translation, icon display, and proper formatting.
  */
 
-import { formatIcon } from '../format';
+import { formatIcon } from '../format.js';
 
 // Map of playerId to color for suit marker coloring
 const playerColors: Record<number, string> = {};

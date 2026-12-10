@@ -1,7 +1,7 @@
-import { State } from '../framework/State';
-import { onClick } from '../framework/event';
-import { clearPossible } from '../framework/utils';
-import { formatIcon, getComponentDisplayName, translate } from '../format';
+import { State } from '../framework/State.js';
+import { onClick } from '../framework/event.js';
+import { clearPossible } from '../framework/utils.js';
+import { formatIcon, getComponentDisplayName, translate } from '../format.js';
 
 /** Map buy slot index → DOM element id */
 const BUY_SLOT_IDS = {

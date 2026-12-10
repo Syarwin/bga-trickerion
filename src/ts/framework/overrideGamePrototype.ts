@@ -1,5 +1,5 @@
-import { formatString, logOverride, onLogAdded } from '../format';
-import { getRandomId, updatePlayerOrdering } from './utils';
+import { formatString, logOverride, onLogAdded } from '../format.js';
+import { getRandomId, updatePlayerOrdering } from './utils.js';
 
 export const overrideGamePrototype = function (gameui: ExtendedGameGui) {
   gameui._notif_uid_to_log_id = {};

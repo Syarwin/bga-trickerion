@@ -1,7 +1,7 @@
-import { State } from '../framework/State';
-import { clearPossible, getCurrentPlayerId } from '../framework/utils';
-import { onClick } from '../framework/event';
-import { formatIcon } from '../format';
+import { State } from '../framework/State.js';
+import { clearPossible, getCurrentPlayerId } from '../framework/utils.js';
+import { onClick } from '../framework/event.js';
+import { formatIcon } from '../format.js';
 
 /**
  * Map actionId from backend → DOM element id on the board.

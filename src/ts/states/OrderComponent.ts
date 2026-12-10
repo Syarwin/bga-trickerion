@@ -1,7 +1,7 @@
-import { State } from '../framework/State';
-import { clearPossible } from '../framework/utils';
-import { onClick } from '../framework/event';
-import { formatIcon, getComponentDisplayName } from '../format';
+import { State } from '../framework/State.js';
+import { clearPossible } from '../framework/utils.js';
+import { onClick } from '../framework/event.js';
+import { formatIcon, getComponentDisplayName } from '../format.js';
 
 /** Map order slot index → DOM element id */
 const ORDER_SLOT_IDS = ['order-slot-0', 'order-slot-1', 'order-slot-2', 'order-slot-3'];

@@ -1,8 +1,8 @@
-import { cards } from '../Cards';
-import { bga, attachRegisteredTooltips } from '../framework/utils';
-import { formatIcon } from '../format';
-import { meeples } from '../Meeples';
-import { getAnimationManager } from '../libLoader';
+import { cards } from '../Cards.js';
+import { bga, attachRegisteredTooltips } from '../framework/utils.js';
+import { formatIcon } from '../format.js';
+import { meeples } from '../Meeples.js';
+import { getAnimationManager } from '../libLoader.js';
 
 function perfContainer(state: number): string {
   return `performance-slot-${state}`;

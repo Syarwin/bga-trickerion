@@ -1,6 +1,6 @@
-import { State } from '../framework/State';
-import { clearPossible, getCurrentPlayerId } from '../framework/utils';
-import { onClick } from '../framework/event';
+import { State } from '../framework/State.js';
+import { clearPossible, getCurrentPlayerId } from '../framework/utils.js';
+import { onClick } from '../framework/event.js';
 
 /**
  * Map idle location suffix → DOM element id prefix

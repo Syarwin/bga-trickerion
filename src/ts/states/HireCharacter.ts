@@ -1,7 +1,7 @@
-import { State } from '../framework/State';
-import { onClick } from '../framework/event';
-import { dice } from '../Dice';
-import { formatIcon } from '../format';
+import { State } from '../framework/State.js';
+import { onClick } from '../framework/event.js';
+import { dice } from '../Dice.js';
+import { formatIcon } from '../format.js';
 
 /** Map character die slot key → DOM element id */
 const CHAR_DIE_SLOTS: Record<string, string> = {

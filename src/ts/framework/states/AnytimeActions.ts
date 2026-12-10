@@ -1,5 +1,5 @@
-import { State } from '../State';
-import { updateDescription } from '../engine';
+import { State } from '../State.js';
+import { updateDescription } from '../engine.js';
 
 export class AnytimeActions extends State {
   /**

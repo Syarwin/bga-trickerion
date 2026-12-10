@@ -1,8 +1,8 @@
-import { State } from '../framework/State';
-import { clearPossible } from '../framework/utils';
-import { onClick } from '../framework/event';
-import { staticData } from '../staticData';
-import { cards } from '../Cards';
+import { State } from '../framework/State.js';
+import { clearPossible } from '../framework/utils.js';
+import { onClick } from '../framework/event.js';
+import { staticData } from '../staticData.js';
+import { cards } from '../Cards.js';
 
 export class LearnTrick extends State {
   onEnteringState(args: LearnTrickArgs, isCurrentPlayerActive: boolean) {

@@ -1,9 +1,9 @@
-import { State } from '../framework/State';
-import { onClick } from '../framework/event';
-import { formatIcon } from '../format';
-import { staticData } from '../staticData';
-import { addCustomTooltip } from '../framework/utils';
-import { meeples } from '../Meeples';
+import { State } from '../framework/State.js';
+import { onClick } from '../framework/event.js';
+import { formatIcon } from '../format.js';
+import { staticData } from '../staticData.js';
+import { addCustomTooltip } from '../framework/utils.js';
+import { meeples } from '../Meeples.js';
 
 /**
  * SetupTrick - 3-phase flow:

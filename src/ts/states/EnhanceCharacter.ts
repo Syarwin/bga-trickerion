@@ -1,5 +1,5 @@
-import { State } from '../framework/State';
-import { players } from '../Players';
+import { State } from '../framework/State.js';
+import { players } from '../Players.js';
 
 /**
  * EnhanceCharacter visual state.

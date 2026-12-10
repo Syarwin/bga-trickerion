@@ -1,7 +1,7 @@
-import { State } from '../framework/State';
-import { clearPossible, getCurrentPlayerId } from '../framework/utils';
-import { onClick } from '../framework/event';
-import { cards } from '../Cards';
+import { State } from '../framework/State.js';
+import { clearPossible, getCurrentPlayerId } from '../framework/utils.js';
+import { onClick } from '../framework/event.js';
+import { cards } from '../Cards.js';
 
 export class PrepareTrick extends State {
   private _currentArgs: PrepareTrickArgs | null = null;

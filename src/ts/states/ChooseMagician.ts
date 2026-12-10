@@ -1,6 +1,6 @@
-import { State } from '../framework/State';
-import { cards } from '../Cards';
-import { attachRegisteredTooltips, onSelectN } from '../framework/utils';
+import { State } from '../framework/State.js';
+import { cards } from '../Cards.js';
+import { attachRegisteredTooltips, onSelectN } from '../framework/utils.js';
 
 export class ChooseMagician extends State {
   onEnteringState(args: ChooseMagicianArgs, isCurrentPlayerActive: boolean) {

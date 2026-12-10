@@ -1,8 +1,8 @@
-import { State } from '../framework/State';
-import { cards } from '../Cards';
-import { attachRegisteredTooltips, clearPossible } from '../framework/utils';
-import { onClick } from '../framework/event';
-import { board } from '../Board';
+import { State } from '../framework/State.js';
+import { cards } from '../Cards.js';
+import { attachRegisteredTooltips, clearPossible } from '../framework/utils.js';
+import { onClick } from '../framework/event.js';
+import { board } from '../Board.js';
 
 /**
  * Map character idle location → assignment slot DOM suffix.

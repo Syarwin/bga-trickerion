@@ -1,5 +1,5 @@
-import { dice } from '../Dice';
-import { bga } from '../framework/utils';
+import { dice } from '../Dice.js';
+import { bga } from '../framework/utils.js';
 
 export class DieNotifications {
   constructor() {}

@@ -1,8 +1,8 @@
-import { board } from '../Board';
-import { meeples } from '../Meeples';
-import { getAnimationManager } from '../libLoader';
-import { formatIcon } from '../format';
-import { bga, closeCurrentTooltip } from '../framework/utils';
+import { board } from '../Board.js';
+import { meeples } from '../Meeples.js';
+import { getAnimationManager } from '../libLoader.js';
+import { formatIcon } from '../format.js';
+import { bga, closeCurrentTooltip } from '../framework/utils.js';
 
 export class CharacterNotifications {
   constructor() {}
@@ -76,7 +76,7 @@ export class CharacterNotifications {
     targetEl.insertAdjacentHTML('beforeend', meepleInfos.html);
     const newMeeple = targetEl.lastElementChild as HTMLElement;
     if (newMeeple && meepleInfos.tooltip) {
-      const { addCustomTooltip } = await import('../framework/utils');
+      const { addCustomTooltip } = await import('../framework/utils.js');
       addCustomTooltip(newMeeple, meepleInfos.tooltip);
     }
   }

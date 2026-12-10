@@ -1,8 +1,8 @@
-import { State } from '../framework/State';
-import { clearPossible } from '../framework/utils';
-import { onClick } from '../framework/event';
-import { dice } from '../Dice';
-import { translate } from '../format';
+import { State } from '../framework/State.js';
+import { clearPossible } from '../framework/utils.js';
+import { onClick } from '../framework/event.js';
+import { dice } from '../Dice.js';
+import { translate } from '../format.js';
 
 /** Map bank die slot key → DOM element id */
 const BANK_DIE_SLOTS: Record<string, string> = {

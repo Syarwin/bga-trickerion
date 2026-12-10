@@ -1,5 +1,5 @@
-import { cards } from '../Cards';
-import { attachRegisteredTooltips } from '../framework/utils';
+import { cards } from '../Cards.js';
+import { attachRegisteredTooltips } from '../framework/utils.js';
 
 const ALLEY_PROPHECY_ACTIVE = 'alley-active-prophecy';
 const ALLEY_PROPHECIES_PENDING = 'alley-pending-prophecies';

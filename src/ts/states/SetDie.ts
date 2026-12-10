@@ -1,6 +1,6 @@
-import { State } from '../framework/State';
-import { onClick } from '../framework/event';
-import { getFaceLabel } from '../Dice';
+import { State } from '../framework/State.js';
+import { onClick } from '../framework/event.js';
+import { getFaceLabel } from '../Dice.js';
 
 /**
  * Map die type + index → DOM element id.

@@ -1,9 +1,9 @@
-import { State } from '../framework/State';
-import { clearPossible, getCurrentPlayerId } from '../framework/utils';
-import { onClick, detachAll } from '../framework/event';
-import { board } from '../Board';
-import { meeples } from '../Meeples';
-import { staticData } from '../staticData';
+import { State } from '../framework/State.js';
+import { clearPossible, getCurrentPlayerId } from '../framework/utils.js';
+import { onClick, detachAll } from '../framework/event.js';
+import { board } from '../Board.js';
+import { meeples } from '../Meeples.js';
+import { staticData } from '../staticData.js';
 
 /** Map idle location → assignment slot suffix (same as AssignCharacters.IDLE_TO_SLOT) */
 const IDLE_TO_SLOT: Record<string, string> = {

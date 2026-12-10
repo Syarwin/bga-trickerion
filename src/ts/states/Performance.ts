@@ -1,5 +1,5 @@
-import { State } from '../framework/State';
-import { onClick } from '../framework/event';
+import { State } from '../framework/State.js';
+import { onClick } from '../framework/event.js';
 
 /**
  * Performance visual state.

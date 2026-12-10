@@ -1,7 +1,7 @@
-import { getAnimationManager } from './libLoader';
-import { addUpdatePlayerOrderingCallback, getCurrentPlayerId, attachRegisteredTooltips } from './framework/utils';
-import { formatIcon } from './format';
-import { cards } from './Cards';
+import { getAnimationManager } from './libLoader.js';
+import { addUpdatePlayerOrderingCallback, getCurrentPlayerId, attachRegisteredTooltips } from './framework/utils.js';
+import { formatIcon } from './format.js';
+import { cards } from './Cards.js';
 
 export class Players {
   game: any;

@@ -1,6 +1,6 @@
-import { State } from '../framework/State';
-import { onClick } from '../framework/event';
-import { irreversibleAction } from '../framework/engine';
+import { State } from '../framework/State.js';
+import { onClick } from '../framework/event.js';
+import { irreversibleAction } from '../framework/engine.js';
 
 /**
  * Map die type + index → DOM element id.

@@ -1,6 +1,6 @@
-import { State } from '../framework/State';
-import { addCustomTooltip, clearPossible } from '../framework/utils';
-import { formatIcon, getComponentDisplayName } from '../format';
+import { State } from '../framework/State.js';
+import { addCustomTooltip, clearPossible } from '../framework/utils.js';
+import { formatIcon, getComponentDisplayName } from '../format.js';
 
 export class QuickOrderComponent extends State {
   onEnteringState(args: QuickOrderComponentArgs, isCurrentPlayerActive: boolean) {
