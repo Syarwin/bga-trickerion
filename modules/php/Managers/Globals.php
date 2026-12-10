@@ -37,8 +37,11 @@ class Globals extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\Global
 
   public static function getUiData(int $playerId): array
   {
-    //it is possible to filter sam data here, if needed
-    return array_merge(self::getAll(), [
+    $all = self::getAll();
+    // pendingAssignments is keyed by playerId: only expose the viewer's own in-progress choices
+    $pending = $all['pendingAssignments'] ?? [];
+    $all['pendingAssignments'] = isset($pending[$playerId]) ? [$playerId => $pending[$playerId]] : [];
+    return array_merge($all, [
       'isDarkAlley' => self::isDarkAlley(),
       'isBeginnersSetup' => self::isBeginnersSetup(),
     ]);
