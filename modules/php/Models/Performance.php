@@ -401,7 +401,7 @@ class Performance extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\DB
     }
 
     if (!$playersHasCharactersInTheater && $performerId) {
-      return self::getPerformanceModifier($playerId, $performerId);
+      return self::getPerformanceModifier($performerId);
     }
 
     return null;
