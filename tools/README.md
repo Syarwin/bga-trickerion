@@ -49,3 +49,29 @@ tools/bga-client/serve.sh          # Ctrl+C stops the server and all its workers
   method" means add it. Guesses about BGA's behaviour are marked `ASSUMPTION`.
   Private states are only tracked, not modelled (no per-player args).
 - No consistency checks run after requests yet (`failed()` in server.php is the hook).
+
+# Random-play bot (headless)
+
+Whole games of random legal moves through the real PHP code on the fake BGA server
+(`tests/Game/RandomPlayTest.php`, moves in `RandomPlayer.php`), at 2-4 players, beginner and
+standard setups (Dark Alley not yet). After every request: `Checks/Validate.php` (rulebook
+invariants), no exception, a page load writes nothing, someone is active.
+
+```bash
+composer install                    # once (PHPUnit + ParaTest, dev only, never deployed)
+tools/harness/start-db.sh           # once per boot
+BOT_SEEDS=1-10 composer bot         # 6 games per seed; also `7`, `3,9`, `new:20`
+composer bot -- --filter '3p beginner,'
+composer bot-report                 # every game in tools/bot-runs/runs.jsonl, by code
+```
+
+A failure writes `tools/bot-runs/failures/<game>-<code>.txt` with every move and a `Replay:`
+line; a seed replays the same game only on the same code. `tools/replay-failures.sh <pattern>`
+replays every failure matching a pattern.
+
+**Another computer** (ported from Nemesis/Robinson, `tests/Game/BotRemote.php`): once
+`composer bot-remote set user@host`, then `BOT_FORCE_REMOTE=1 BOT_DETACH=1 BOT_SEEDS=new:1000
+composer bot` leaves it playing there (the clone is `~/bga-trickerion`, its own schema and SSH
+alias, so it can share the machine with the other projects), `composer bot-remote sync` brings
+the games back, `composer bot-remote stop` stops it. PhpStorm run configurations: Bot (local),
+Bot (remote) [detached], Bot sync/stop/coverage (remote), ParaTest.

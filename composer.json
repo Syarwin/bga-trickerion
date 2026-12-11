@@ -1,0 +1,24 @@
+{
+    "name": "kuwizard/trickerionlegendsofillusion",
+    "description": "Trickerion: Legends of Illusion for Board Game Arena: local test tooling only (never deployed)",
+    "type": "project",
+    "license": "proprietary",
+    "require-dev": {
+        "phpunit/phpunit": "^12",
+        "brianium/paratest": "^7.20"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "BgaTools\\Harness\\": "tools/harness/",
+            "BgaTools\\Tests\\": "tools/tests/"
+        }
+    },
+    "scripts": {
+        "test": ["@putenv XDEBUG_MODE=off", "paratest -c tools/tests/phpunit.xml --functional"],
+        "test-serial": ["@putenv XDEBUG_MODE=off", "phpunit -c tools/tests/phpunit.xml"],
+        "bot": ["Composer\\Config::disableProcessTimeout", "@php tools/bot.php"],
+        "bot-report": "@php tools/bot.php --report",
+        "bot-coverage": ["Composer\\Config::disableProcessTimeout", "@php tools/bot.php --coverage"],
+        "bot-remote": "@php tools/bot.php --remote"
+    }
+}

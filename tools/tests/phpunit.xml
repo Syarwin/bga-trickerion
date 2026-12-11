@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="../../vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="../harness/bootstrap.php"
+         colors="true"
+         cacheDirectory="../../.phpunit.cache">
+    <php>
+        <!-- A whole game keeps every notification it sent (Harness::notifications()) -->
+        <ini name="memory_limit" value="1G"/>
+    </php>
+    <testsuites>
+        <testsuite name="game">
+            <directory>.</directory>
+        </testsuite>
+    </testsuites>
+    <!-- What coverage reports cover, when asked for: composer bot-coverage. -->
+    <source>
+        <include>
+            <directory>../../modules/php</directory>
+        </include>
+    </source>
+    <!-- The random-play bot runs on demand only: composer bot. -->
+    <groups>
+        <exclude>
+            <group>bot</group>
+        </exclude>
+    </groups>
+</phpunit>

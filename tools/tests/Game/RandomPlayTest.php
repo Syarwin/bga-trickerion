@@ -1,0 +1,317 @@
+<?php
+declare(strict_types=1);
+
+namespace BgaTools\Tests\Game;
+
+use Bga\GameFramework\StateType;
+use Bga\GameFramework\Table;
+use Bga\Games\trickerionlegendsofillusion\Game;
+use Bga\Games\trickerionlegendsofillusion\Managers\Globals;
+use BgaTools\Harness\Db;
+use BgaTools\Harness\DbState;
+use BgaTools\Harness\Harness;
+use PHPUnit\Framework\AssertionFailedError;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Whole games of random legal moves ({@see RandomPlayer}), at every player
+ * count and table variant, one game per seed. After every request:
+ * - no exception;
+ * - the request sent a notification or changed state;
+ * - a page load (`getAllDatas()` and the state's args) writes nothing;
+ * - someone is active, and the table never rests in a GAME state;
+ * and the game ends within {@see MAX_MOVES}. Each game logs the turn it
+ * reached (`composer bot-report`).
+ *
+ * Not in the default run: `composer bot` ({@see tools/bot.php}). `BOT_SEEDS`
+ * picks the seeds (`7`, `1-20`, `3,9`; default `1`; `new:20` through
+ * `composer bot` only). Every game goes into the bot's log, a failure
+ * with a file of its own ({@see BotRuns}); a seed replays the same game on
+ * the same code.
+ */
+#[Group('bot')]
+final class RandomPlayTest extends TestCase
+{
+    use PlaysTheGame;
+
+    private const PLAYER_IDS = [2001, 2002, 2003, 2004];
+
+    /**
+     * Table options by variant (110 beginners' setup, 120 Dark Alley).
+     * Dark Alley (with or without prophecies, 125) is left out until it is
+     * ready: its Special Assignments, Magician abilities and Prophecies are
+     * not implemented yet.
+     */
+    private const VARIANTS = [
+        'beginner' => [110 => 1, 120 => 0],
+        'standard' => [110 => 0, 120 => 0],
+    ];
+
+    /** BGA's own end-of-game state. */
+    private const END_GAME = 99;
+
+    /** A safety stop, far beyond a 7-turn game. */
+    private const MAX_MOVES = 5000;
+
+    /** Every this many moves, the page-load check copies the undo log in full ({@see loadPageAndWrites()}). */
+    private const FULL_LOG_CHECK_EVERY = 50;
+
+    /** Cycles are collected every this many moves, not left to PHP (Nemesis: a worker's memory grew to 250 MB a game). */
+    private const GC_EVERY = 25;
+
+    /** Moves printed with a failure, the last ones; its file has them all. */
+    private const MOVES_SHOWN = 20;
+
+    /** Requests whose trace a failure's file shows, the last ones. */
+    private const REQUESTS_TRACED = 10;
+
+    private Harness $h;
+
+    /** @var list<string> every move sent so far, the last one included when it fails */
+    private array $moves = [];
+
+    /** The args the last move was picked from, as its player got them. */
+    private array $lastArgs = [];
+
+    /** @return iterable<string, array{int, string, int}> */
+    public static function games(): iterable
+    {
+        foreach (self::seeds() as $seed) {
+            foreach ([2, 3, 4] as $count) {
+                foreach (array_keys(self::VARIANTS) as $variant) {
+                    yield "{$count}p {$variant}, seed {$seed}" => [$count, $variant, $seed];
+                }
+            }
+        }
+    }
+
+    /** @return list<int> */
+    private static function seeds(): array
+    {
+        $spec = getenv('BOT_SEEDS') ?: '1';
+        if (str_starts_with($spec, 'new:')) {
+            // Every ParaTest worker builds this list again, while the log grows
+            throw new \LogicException('BOT_SEEDS=new:N needs `composer bot`, which picks the seeds once for the whole run');
+        }
+
+        return BotRuns::parseSeeds($spec);
+    }
+
+    protected function setUp(): void
+    {
+        $this->h            = $this->harness();
+        $this->h->traceKept = self::REQUESTS_TRACED;
+        // A long game's notifications run to tens of MB; every game here is set up once
+        $this->h->keepNotifications = false;
+        $this->h->cacheSetups       = false;
+    }
+
+    protected function tearDown(): void
+    {
+        $this->h->dropTable();
+        // The harness and its hooks, which hold this test, are a cycle only gc frees
+        $this->h->release();
+        unset($this->h);
+        gc_collect_cycles();
+    }
+
+    #[DataProvider('games')]
+    public function testARandomGameEndsClean(int $count, string $variant, int $seed): void
+    {
+        $players = array_slice(self::PLAYER_IDS, 0, $count);
+
+        try {
+            $this->h->createTable($players, self::VARIANTS[$variant], $seed);
+            $bot = new RandomPlayer($seed);
+            while ($this->h->stateId() !== self::END_GAME) {
+                $this->assertLessThan(self::MAX_MOVES, count($this->moves), 'the game never ends');
+                $this->playOneMove($bot, $players);
+                if (count($this->moves) % self::GC_EVERY === 0) {
+                    gc_collect_cycles();
+                }
+            }
+        } catch (\Throwable $e) {
+            $failure = sprintf(
+                '%d players %s, seed %d, move %d: %s',
+                $count,
+                $variant,
+                $seed,
+                count($this->moves),
+                match (true) {
+                    $e instanceof ExpectationFailedException => $e->getMessage() . "\n" . $e->getComparisonFailure()?->getDiff(),
+                    $e instanceof AssertionFailedError       => $e->getMessage(),
+                    default                                  => (string) $e,
+                },
+            );
+            $file = $this->record($variant, $count, $seed, $this->failureReport($failure, $variant, $count, $seed));
+            $this->fail(sprintf(
+                "%s\n\nlast moves:\n%s\n\nDetails: %s",
+                $failure,
+                implode("\n", array_slice($this->moves, -self::MOVES_SHOWN)),
+                $file,
+            ));
+        }
+        $this->record($variant, $count, $seed, null);
+    }
+
+    /** The game into the bot's log ({@see BotRuns::record()}). */
+    private function record(string $variant, int $count, int $seed, ?string $failure): ?string
+    {
+        [$turn, $end] = $this->reached();
+
+        return BotRuns::record($variant, $count, $seed, count($this->moves), $turn, $end, null, false, null, $failure);
+    }
+
+    /**
+     * The turn the game reached and, once it ended, how (`scored`: the only
+     * way a Trickerion game ends). Both null when a failure left the table
+     * unreadable.
+     *
+     * @return array{?int, ?string}
+     */
+    private function reached(): array
+    {
+        try {
+            return $this->h->read(fn() => [
+                Globals::getCurrentTurn(),
+                $this->h->stateId() === self::END_GAME ? 'scored' : null,
+            ]);
+        } catch (\Throwable) {
+            return [null, null];
+        }
+    }
+
+    /** A failure's file: what failed, how to replay it, every move, the args of the last one, the last requests. */
+    private function failureReport(string $failure, string $variant, int $count, int $seed): string
+    {
+        $moves = [];
+        foreach ($this->moves as $i => $move) {
+            $moves[] = sprintf('%4d. %s', $i + 1, $move);
+        }
+
+        return implode("\n", [
+            $failure,
+            '',
+            'Code:   ' . BotRuns::code(),
+            'Run:    ' . (getenv('BOT_RUN') ?: '-'),
+            'Replay: ' . BotRuns::replayCommand($variant, $count, $seed),
+            '',
+            '── Moves (player, [state], action, args)',
+            ...$moves,
+            '',
+            '── The args the last move was picked from',
+            json_encode($this->lastArgs, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            '',
+            '── The last ' . self::REQUESTS_TRACED . ' requests',
+            ...$this->h->recentTrace(),
+        ]) . "\n";
+    }
+
+    /**
+     * One move, checked: by the active player, or a random one of the
+     * active players in a multiactive state (in their private state when
+     * they have one).
+     *
+     * @param list<int> $players
+     */
+    private function playOneMove(RandomPlayer $bot, array $players): void
+    {
+        $multi    = $this->stateType() === StateType::MULTIPLE_ACTIVE_PLAYER;
+        $playerId = $multi ? $bot->anyOf($this->activePlayers()) : $this->h->activePlayerId();
+
+        [$stateId, $args, $datas, $writes] = $this->loadPageAndWrites($playerId);
+        $this->lastArgs = $args;
+        $this->assertSame([], $writes, "a page load for player {$playerId} wrote to the database");
+
+        $move = $bot->move($stateId, $playerId, $args, $datas);
+        $line = sprintf('%d [%d] %s %s', $move['player'], $stateId, $move['action'], json_encode($move['args']));
+        $this->moves[] = $line;
+
+        $notifs = $this->h->act($move['player'], $move['action'], $move['args']);
+        $this->assertTrue($notifs !== [] || $this->h->transitions() !== [], "{$line}: no notification and no state change");
+
+        [$type, $active] = $this->h->read(fn(Table $game) => $this->h->stateId() === self::END_GAME
+            ? [null, []]
+            : [$game->gamestate->getCurrentMainState()->type, array_map('intval', $game->gamestate->getActivePlayerList())]);
+        $this->assertNotSame(StateType::GAME, $type, "{$line}: the table rests in a GAME state; " . $this->statesEntered());
+        if ($type !== null) {
+            $this->assertNotSame([], array_intersect($active, $players), "{$line}: nobody is active; " . $this->statesEntered());
+        }
+    }
+
+    /**
+     * The player's page load and the args of the state they act in (their
+     * private state in a multiactive one), with what they wrote to the
+     * database: they run in one rolled-back read, so the writes are only
+     * seen from inside it.
+     *
+     * The undo log (`log`) is left out of the snapshots except every
+     * {@see FULL_LOG_CHECK_EVERY} moves (Nemesis: copying it twice per move
+     * took ~40 % of a long game); in between, only its rows past the last id
+     * are read, and its row count catches a deletion.
+     *
+     * @return array{int, array, array, list<string>} the state id, its args and the page's data through JSON, as BGA sends them; the diff
+     */
+    private function loadPageAndWrites(int $playerId): array
+    {
+        $full = count($this->moves) % self::FULL_LOG_CHECK_EVERY === 0;
+
+        return $this->h->read(function (Game $game) use ($playerId, $full): array {
+            $skip    = $full ? ['gamelog'] : ['gamelog', 'log'];
+            $before  = DbState::capture($skip);
+            $logMark = self::logMark();
+            $datas   = (new \ReflectionMethod($game, 'getAllDatas'))->invoke($game, $playerId);
+            $state   = $game->gamestate->getCurrentMainState();
+            $private = $game->gamestate->isMultiactiveState() && $game->gamestate->isPlayerActive($playerId)
+                ? $game->gamestate->getPrivateState($playerId)
+                : null;
+            if ($private !== null) {
+                $stateId = (int) $private;
+                $args    = $game->gamestate->privateArgs($playerId) ?? [];
+            } else {
+                $stateId = $state->id;
+                $args    = $state->type !== StateType::GAME && method_exists($state, 'getArgs') ? $this->h->invoke($state, 'getArgs', []) : [];
+                $args    = Harness::argsFor($args, $playerId, $game->gamestate->isPlayerActive($playerId)) ?? [];
+            }
+            $after = DbState::capture($skip);
+
+            if ($full) {
+                $writes = self::withoutUntrackedWrites(DbState::diff($before, $after));
+            } else {
+                $added = [];
+                foreach (Db::rows('SELECT * FROM `log` WHERE `id` > ' . $logMark['last'] . ' ORDER BY `id`') as $row) {
+                    $added[(string) $row['id']] = $row;
+                }
+                $writes = self::withoutUntrackedWrites(DbState::diff($before + ['log' => []], $after + ['log' => $added]));
+                $logNow = self::logMark();
+                if ($logNow['rows'] - count($added) !== $logMark['rows']) {
+                    $writes[] = sprintf('log: %d rows up to id %d, then %d up to id %d', $logMark['rows'], $logMark['last'], $logNow['rows'], $logNow['last']);
+                }
+            }
+
+            return [
+                $stateId,
+                json_decode(json_encode($args, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR),
+                json_decode(json_encode($datas, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR),
+                $writes,
+            ];
+        }, $playerId);
+    }
+
+    /** @return array{rows: int, last: int} the undo log's row count and last id */
+    private static function logMark(): array
+    {
+        $mark = Db::rows('SELECT COUNT(*) AS `rows`, COALESCE(MAX(`id`), 0) AS `last` FROM `log`')[0];
+
+        return ['rows' => (int) $mark['rows'], 'last' => (int) $mark['last']];
+    }
+
+    /** Null once the game has ended. */
+    private function stateType(): ?StateType
+    {
+        return $this->h->read(fn(Table $game) => $this->h->stateId() === self::END_GAME ? null : $game->gamestate->getCurrentMainState()->type);
+    }
+}

@@ -9,3 +9,12 @@ trickerionlegendsofillusion.css
 # Local BGA client (tools/bga-client/): BGA's captured files and run output
 tools/bga-client/cache/
 tools/bga-client/.profile/
+
+# Composer dependencies (dev tooling only, never deployed)
+vendor/
+
+# PHPUnit's result cache
+.phpunit.cache/
+
+# The random-play bot's log and failure files (composer bot)
+tools/bot-runs/
