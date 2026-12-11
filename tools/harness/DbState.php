@@ -23,14 +23,10 @@ final class DbState
      */
     public static function capture(array $skipTables = [], array $skipRows = []): array
     {
-        $keys = [];
-        foreach (Db::rows("SELECT `TABLE_NAME` AS `t`, `COLUMN_NAME` AS `c` FROM information_schema.`KEY_COLUMN_USAGE`
-            WHERE `TABLE_SCHEMA` = DATABASE() AND `CONSTRAINT_NAME` = 'PRIMARY' ORDER BY `ORDINAL_POSITION`") as $key) {
-            $keys[$key['t']][] = $key['c'];
-        }
+        ['tables' => $tables, 'keys' => $keys] = self::schema();
 
         $state = [];
-        foreach (Db::column('SELECT `TABLE_NAME` FROM information_schema.`TABLES` WHERE `TABLE_SCHEMA` = DATABASE() ORDER BY `TABLE_NAME`') as $table) {
+        foreach ($tables as $table) {
             if (in_array($table, $skipTables, true)) {
                 continue;
             }
@@ -47,6 +43,60 @@ final class DbState
         }
 
         return $state;
+    }
+
+    /**
+     * A checksum per table, taken by MySQL itself: a page load that writes is
+     * seen from two of these without copying every row into PHP. Which
+     * rows changed is not known; take {@see capture()} for that.
+     *
+     * @param list<string> $skipTables tables left out
+     * @return array<string, ?int> table => checksum
+     */
+    public static function checksums(array $skipTables = []): array
+    {
+        $tables = array_values(array_diff(self::schema()['tables'], $skipTables));
+        if ($tables === []) {
+            return [];
+        }
+        $sums = [];
+        foreach (Db::rows('CHECKSUM TABLE ' . implode(', ', array_map(fn(string $t) => "`{$t}`", $tables))) as $row) {
+            $sums[substr((string) strrchr('.' . $row['Table'], '.'), 1)] = $row['Checksum'] === null ? null : (int) $row['Checksum'];
+        }
+
+        return $sums;
+    }
+
+    /** Forget the tables and keys read so far: call it when the schema's tables are dropped or created again. */
+    public static function forgetSchema(): void
+    {
+        self::$schema = null;
+    }
+
+    /** @var ?array{db: string, tables: list<string>, keys: array<string, list<string>>} */
+    private static ?array $schema = null;
+
+    /**
+     * The tables and their primary keys, read once per schema: they do not
+     * change during a game, and asking information_schema twice per capture
+     * was a good part of its cost.
+     *
+     * @return array{db: string, tables: list<string>, keys: array<string, list<string>>}
+     */
+    private static function schema(): array
+    {
+        $db = (string) Db::value('SELECT DATABASE()');
+        if (self::$schema !== null && self::$schema['db'] === $db) {
+            return self::$schema;
+        }
+        $keys = [];
+        foreach (Db::rows("SELECT `TABLE_NAME` AS `t`, `COLUMN_NAME` AS `c` FROM information_schema.`KEY_COLUMN_USAGE`
+            WHERE `TABLE_SCHEMA` = DATABASE() AND `CONSTRAINT_NAME` = 'PRIMARY' ORDER BY `ORDINAL_POSITION`") as $key) {
+            $keys[$key['t']][] = $key['c'];
+        }
+        $tables = Db::column('SELECT `TABLE_NAME` FROM information_schema.`TABLES` WHERE `TABLE_SCHEMA` = DATABASE() ORDER BY `TABLE_NAME`');
+
+        return self::$schema = ['db' => $db, 'tables' => $tables, 'keys' => $keys];
     }
 
     /**

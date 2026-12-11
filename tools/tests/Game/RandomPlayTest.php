@@ -112,6 +112,7 @@ final class RandomPlayTest extends TestCase
     protected function tearDown(): void
     {
         $this->h->dropTable();
+        DbState::forgetSchema();
         // The harness and its hooks, which hold this test, are a cycle only gc frees
         $this->h->release();
         unset($this->h);
@@ -248,6 +249,9 @@ final class RandomPlayTest extends TestCase
      * database: they run in one rolled-back read, so the writes are only
      * seen from inside it.
      *
+     * Between full snapshots, MySQL's table checksums stand in for the row
+     * copies (the page-load check's main cost).
+     *
      * The undo log (`log`) is left out of the snapshots except every
      * {@see FULL_LOG_CHECK_EVERY} moves (Nemesis: copying it twice per move
      * took ~40 % of a long game); in between, only its rows past the last id
@@ -257,11 +261,11 @@ final class RandomPlayTest extends TestCase
      */
     private function loadPageAndWrites(int $playerId): array
     {
-        $full = count($this->moves) % self::FULL_LOG_CHECK_EVERY === 0;
+        $full = count($this->moves) % self::FULL_LOG_CHECK_EVERY === 0 || getenv('BOT_FULL_DIFF') === '1';
 
         return $this->h->read(function (Game $game) use ($playerId, $full): array {
             $skip    = $full ? ['gamelog'] : ['gamelog', 'log'];
-            $before  = DbState::capture($skip);
+            $before  = $full ? DbState::capture($skip) : DbState::checksums($skip);
             $logMark = self::logMark();
             $datas   = (new \ReflectionMethod($game, 'getAllDatas'))->invoke($game, $playerId);
             $state   = $game->gamestate->getCurrentMainState();
@@ -276,7 +280,7 @@ final class RandomPlayTest extends TestCase
                 $args    = $state->type !== StateType::GAME && method_exists($state, 'getArgs') ? $this->h->invoke($state, 'getArgs', []) : [];
                 $args    = Harness::argsFor($args, $playerId, $game->gamestate->isPlayerActive($playerId)) ?? [];
             }
-            $after = DbState::capture($skip);
+            $after = $full ? DbState::capture($skip) : DbState::checksums($skip);
 
             if ($full) {
                 $writes = self::withoutUntrackedWrites(DbState::diff($before, $after));
@@ -285,7 +289,12 @@ final class RandomPlayTest extends TestCase
                 foreach (Db::rows('SELECT * FROM `log` WHERE `id` > ' . $logMark['last'] . ' ORDER BY `id`') as $row) {
                     $added[(string) $row['id']] = $row;
                 }
-                $writes = self::withoutUntrackedWrites(DbState::diff($before + ['log' => []], $after + ['log' => $added]));
+                // MySQL's checksums say which tables changed, not which rows: BOT_FULL_DIFF=1 replays the game with the rows
+                $writes = array_map(
+                    fn(string $table) => "{$table}: changed by the page load (BOT_FULL_DIFF=1 shows the rows)",
+                    array_keys(array_filter($after, fn(?int $sum, string $table) => $sum !== ($before[$table] ?? null), ARRAY_FILTER_USE_BOTH)),
+                );
+                array_push($writes, ...self::withoutUntrackedWrites(DbState::diff(['log' => []], ['log' => $added])));
                 $logNow = self::logMark();
                 if ($logNow['rows'] - count($added) !== $logMark['rows']) {
                     $writes[] = sprintf('log: %d rows up to id %d, then %d up to id %d', $logMark['rows'], $logMark['last'], $logNow['rows'], $logNow['last']);
