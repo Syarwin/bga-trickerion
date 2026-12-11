@@ -179,8 +179,9 @@ class Character extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\DB_M
 
   public function getWage($notifyAssistentDiscount = false)
   {
-    // If on the assistant board (by idle location or current location), no wage
-    $isOnAssistantBoard = $this->idleLocation === Characters::LOCATION_IDLE_ASSISTANT_BOARD;
+    // The Apprentice on the Assistant's extension is not paid. The Assistant itself shares that idle location but is paid
+    $isOnAssistantBoard =
+      $this->type === self::TYPE_APPRENTICE && $this->idleLocation === Characters::LOCATION_IDLE_ASSISTANT_BOARD;
     if ($isOnAssistantBoard) {
       if ($notifyAssistentDiscount) {
         Game::get()->notify->all(
