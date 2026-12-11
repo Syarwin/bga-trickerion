@@ -23,7 +23,10 @@ use BgaTools\Harness\Db;
  * - **T** tricks and trick markers.
  * - **C** characters.
  * - **A** assignment cards.
- * - **G** the game's turn.
+ * - **G** the game's turn: G1 turn number, G2 Performance cards out.
+ * - **TH** the Theater's weekdays, and T10 (Level 3 Tricks) with it.
+ *
+ * What a move did (payments, scores, orders) is checked by {@see Rules}.
  *
  * Not checked, because they are known as not implemented yet (doc/bugs.md):
  * the 2-player Initiative slots 1 and 3 (C5), blocked +1 AP slots at 2-3
@@ -50,7 +53,8 @@ final class Validate
             ...self::tricks($players),
             ...self::characters($players),
             ...self::assignments($players),
-            ...self::turn($stateId),
+            ...self::turn($stateId, count($players)),
+            ...self::theater($players),
         ];
     }
 
@@ -319,7 +323,7 @@ final class Validate
     }
 
     /** @return list<string> */
-    private static function turn(int $stateId): array
+    private static function turn(int $stateId, int $playerCount): array
     {
         // G1 (RB, EndTurnPhase): turns 1 to 5, 7 with the Dark Alley
         $turn = Globals::getCurrentTurn();
@@ -327,8 +331,54 @@ final class Validate
         if ($turn < 1 || $turn > $last) {
             return ["G1: turn {$turn} (1 to {$last}, state {$stateId})"];
         }
+        if ($stateId === 99 || $stateId === 999) {
+            // The game's end (999: DummyEnd, its Finish button): the last End Turn discarded a card with the deck empty
+            return [];
+        }
+        // G2 (RB Setup step 3, End Turn "Move Performance cards"): players − 1 Performance cards in turn 1, one more
+        // each End Turn, and from the third turn one discarded as one comes: 3/4/5 for 2/3/4 players
+        $active = (int) Db::value("SELECT COUNT(*) FROM `performance` WHERE `performance_location` = 'active'");
+        $want   = $playerCount - 1 + min($turn - 1, 2);
+        if ($active !== $want) {
+            return ["G2: {$active} active performance cards in turn {$turn}, expected {$want}"];
+        }
 
         return [];
+    }
+
+    /** @param array<int, array<string, string>> $players @return list<string> */
+    private static function theater(array $players): array
+    {
+        // TH1 (RB Theater "Weekday Restriction"): a player places Characters on exactly one weekday per turn,
+        // and no weekday holds two players' Characters
+        $byDay    = [];
+        $byPlayer = [];
+        foreach (Db::rows("SELECT `player_id`, `character_location` FROM `character` WHERE `character_location` LIKE 'board-theater-%'") as $c) {
+            $day                         = explode('-', $c['character_location'])[2];
+            $byDay[$day][(int) $c['player_id']]     = true;
+            $byPlayer[(int) $c['player_id']][$day] = true;
+        }
+        $failures = [];
+        foreach ($byDay as $day => $who) {
+            if (count($who) > 1) {
+                $failures[] = "TH1: players " . implode(',', array_keys($who)) . " share {$day}";
+            }
+        }
+        foreach ($byPlayer as $pId => $days) {
+            if (count($days) > 1) {
+                $failures[] = "TH1: player {$pId} is on " . implode(',', array_keys($days));
+            }
+        }
+        if (!Globals::isDarkAlley()) {
+            // T10 (RB Setup step 1): without the Dark Alley, Level 3 Tricks stay in the box
+            foreach (Db::column("SELECT `trick_id` FROM `trick` WHERE `trick_location` <> 'box'") as $id) {
+                if (Tricks::get((int) $id)->getLevel() === 3) {
+                    $failures[] = "T10: Level 3 trick {$id} is out of the box without the Dark Alley";
+                }
+            }
+        }
+
+        return $failures;
     }
 
     /** @return array<int, true> the players whose Specialist of `$type` is hired (not in the supply) */

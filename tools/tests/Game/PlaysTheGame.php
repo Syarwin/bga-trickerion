@@ -5,6 +5,7 @@ namespace BgaTools\Tests\Game;
 
 use Bga\GameFramework\Table;
 use BgaTools\Harness\Harness;
+use BgaTools\Tests\Game\Checks\Rules;
 use BgaTools\Tests\Game\Checks\Validate;
 
 /**
@@ -25,7 +26,13 @@ trait PlaysTheGame
     private function harness(): Harness
     {
         $h = new Harness(self::gameDir(), 'Bga\\Games\\trickerionlegendsofillusion');
-        $h->afterRequest = fn(string $request) => $this->assertSame([], $h->read(fn() => Validate::run($h->stateId())), "Validate after {$request}");
+        $rules           = new Rules();
+        $h->onEnterState = fn(int $stateId) => $rules->onEnterState($stateId);
+        $h->afterRequest = fn(string $request) => $this->assertSame(
+            [],
+            $h->read(fn() => [...Validate::run($h->stateId()), ...$rules->afterRequest($request, $h->transitions(), $h->stateId())]),
+            "Validate/Rules after {$request}",
+        );
 
         return $h;
     }

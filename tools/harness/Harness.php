@@ -124,6 +124,14 @@ final class Harness
      */
     public ?\Closure $afterNotifications = null;
 
+    /**
+     * Called inside a request, with the id of every state entered, before
+     * that state's `onEnteringState()` runs (99, BGA's end, included): a
+     * check reads the table as the step found it, and compares it at the
+     * next transition with what the step did. Throwing here fails the request.
+     */
+    public ?\Closure $onEnterState = null;
+
     /** Called with every {@see loadPage()}: the player and the page, as `(int, array)`. */
     public ?\Closure $afterPageLoad = null;
 
@@ -760,6 +768,9 @@ final class Harness
     public function recordTransition(int $stateId): void
     {
         $this->transitions[] = $stateId;
+        if ($this->onEnterState !== null) {
+            ($this->onEnterState)($stateId);
+        }
     }
 
     /**
