@@ -92,12 +92,10 @@ class TrickMarkers extends CachedPieces
   public static function getRescheduleData($playerId)
   {
     return self::getScheduled($playerId)->map(function ($trickMarker) {
-      $trickMarker->setLocation('temp');
       $performances = Performances::getActive()->filter(function ($performance) use ($trickMarker) {
-        return $performance->canAddTrick($trickMarker->getTrick());
+        return $performance->canAddTrick($trickMarker->getTrick(), $trickMarker->getId());
       });
 
-      $trickMarker->setLocation(self::LOCATION_SCHEDULED);
       return $performances
         ->map(function ($performance) {
           return [

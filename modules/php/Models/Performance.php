@@ -62,9 +62,11 @@ class Performance extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\DB
     throw new \Exception("Link not found for slot $slotId and direction $direction");
   }
 
-  public function canAddTrick(Trick $trick): bool
+  public function canAddTrick(Trick $trick, ?int $ignoredMarkerId = null): bool
   {
-    $performanceMarkers = TrickMarkers::getOnPerformance($this->getId());
+    $performanceMarkers = TrickMarkers::getOnPerformance($this->getId())->filter(
+      fn($marker) => $marker->getId() !== $ignoredMarkerId,
+    );
     $playerMarkers = $performanceMarkers->where('playerId', $trick->getPlayerId());
     $playerSuits = $playerMarkers->pluck('suit')->toArray();
 

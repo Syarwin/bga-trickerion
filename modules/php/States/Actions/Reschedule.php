@@ -53,6 +53,18 @@ class Reschedule extends ActionStateWithRevert
     return clienttranslate('Reschedule a trick');
   }
 
+  public function isDoable(int $playerId): bool
+  {
+    foreach (TrickMarkers::getRescheduleData($playerId)->toAssoc() as $performances) {
+      foreach ($performances as $data) {
+        if (!empty($data['possibleSlots'])) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   public function getActionArgs(int $activePlayerId): array
   {
     $availableTricks = TrickMarkers::getScheduled($activePlayerId);

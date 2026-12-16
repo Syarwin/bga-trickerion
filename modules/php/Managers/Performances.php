@@ -116,11 +116,11 @@ class Performances extends CachedPieces
   public static function getTrickSetupData($playerId)
   {
     return self::getActive()->map(function (Performance $performance) use ($playerId) {
-      $possibleTricks = Tricks::getPrepared($playerId)->filter(function ($trick) use ($performance) {
-        return $performance->canAddTrick($trick);
+      $availableSlots = $performance->getAvailableSlots();
+      $possibleTricks = Tricks::getPrepared($playerId)->filter(function ($trick) use ($performance, $availableSlots) {
+        return !empty($availableSlots) && $performance->canAddTrick($trick);
       });
 
-      $availableSlots = $performance->getAvailableSlots();
       return [
         'possibleTricks' => $possibleTricks->toArray(),
         'possibleSlots' => $availableSlots,

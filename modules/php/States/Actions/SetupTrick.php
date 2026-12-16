@@ -55,6 +55,16 @@ class SetupTrick extends ActionStateWithRevert
     return clienttranslate('Setup a trick');
   }
 
+  public function isDoable(int $playerId): bool
+  {
+    foreach (Performances::getTrickSetupData($playerId)->toAssoc() as $data) {
+      if (!empty($data['possibleTricks'])) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   public function getActionArgs(int $activePlayerId): array
   {
     $args = [
