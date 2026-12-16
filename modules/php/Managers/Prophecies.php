@@ -41,6 +41,12 @@ class Prophecies extends CachedPieces
     ];
   }
 
+  public static function isActive(string $type): bool
+  {
+    $active = self::getInLocation(self::LOCATION_ACTIVE)->first();
+    return $active !== null && $active->getType() === $type;
+  }
+
   /*
   ███████╗███████╗████████╗██╗   ██╗██████╗
   ██╔════╝██╔════╝╚══██╔══╝██║   ██║██╔══██╗

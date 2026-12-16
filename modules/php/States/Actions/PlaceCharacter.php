@@ -91,6 +91,16 @@ class PlaceCharacter extends ActionStateWithRevert
       throw new UserException('This character cannot be placed on this location');
     }
 
+    if (Assignments::isRevealAsYouPlay()) {
+      $assignment->setLocation(Assignments::LOCATION_ASSIGNED_FACEUP);
+      $this->bga->notify->all('assignmentsRevealed', clienttranslate('${player_name} reveals an assignment card: ${assignment_name}'), [
+        'player_id' => $activePlayerId,
+        'assignments' => [$assignment],
+        'assignment_name' => $assignment->getName(),
+        'i18n' => ['assignment_name'],
+      ]);
+    }
+
     $character->setLocation($locationId);
     LocationActions::resolvePlaceCharacter($character, $locationId);
 
@@ -101,20 +111,23 @@ class PlaceCharacter extends ActionStateWithRevert
   public function actLeaveIdle(int $characterId, int $activePlayerId, array $args)
   {
     Log::step();
-    $assignment = Assignments::getFiltered($activePlayerId, Assignments::LOCATION_ASSIGNED_FACEUP)
+    $revealAsYouPlay = Assignments::isRevealAsYouPlay();
+    $assignment = Assignments::getFiltered($activePlayerId, Assignments::getPlaceableLocation())
       ->where('state', $characterId)
       ->first();
 
     if (is_null($assignment)) {
-      throw new UserException('You can only leave idle a character that is currently assigned faceup');
+      throw new UserException('You can only leave idle a character that is waiting to be placed');
     }
 
-    $assignment->setLocation(Assignments::LOCATION_ASSIGNED_FACEDOWN);
+    // Normally the card is turned face down; in reveal-as-you-play it was never revealed, so it is parked instead
+    $assignment->setLocation($revealAsYouPlay ? Assignments::LOCATION_ASSIGNED_IDLE : Assignments::LOCATION_ASSIGNED_FACEDOWN);
 
     $this->bga->notify->all('characterIdled', clienttranslate('${player_name} leaves ${character} idle'), [
       'player_id' => $activePlayerId,
       'character' => Characters::get($characterId),
-      'assignment' => $assignment,
+      // an unrevealed card must stay secret
+      'assignment' => $revealAsYouPlay ? null : $assignment,
     ]);
 
     return $this->resolve(['idleCharacterId' => $characterId]);

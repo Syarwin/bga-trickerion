@@ -200,9 +200,25 @@ class Assignments extends CachedPieces
     ][$boardLocation];
   }
 
+  /**
+   * P20 is the Active prophecy: cards stay face down after the Assignment phase and are revealed one by one
+   * right before their Character is placed. In this mode "face down" means "not yet resolved", so a
+   * Character left idle is parked in LOCATION_ASSIGNED_IDLE instead.
+   */
+  public static function isRevealAsYouPlay(): bool
+  {
+    return Prophecies::isActive('P20_Prophecy');
+  }
+
+  /** Location of the assignments still waiting to be placed (or idled) by their owners. */
+  public static function getPlaceableLocation(): string
+  {
+    return self::isRevealAsYouPlay() ? self::LOCATION_ASSIGNED_FACEDOWN : self::LOCATION_ASSIGNED_FACEUP;
+  }
+
   public static function getAvailableAssignments($playerId = null)
   {
-    $facupAssignments = self::getInLocation(self::LOCATION_ASSIGNED_FACEUP);
+    $facupAssignments = self::getInLocation(self::getPlaceableLocation());
     if ($playerId !== null) {
       $facupAssignments = $facupAssignments->where('playerId', $playerId);
     }
@@ -232,7 +248,9 @@ class Assignments extends CachedPieces
 
     $permanentAssignments = $playedAssignments->where('category', Assignment::CATEGORY_PERMANENT);
     $specialAssignments = $playedAssignments->where('category', Assignment::CATEGORY_SPECIAL);
-    $facedownSpecialAssignments = $specialAssignments->where('location', self::LOCATION_ASSIGNED_FACEDOWN);
+    $facedownSpecialAssignments = $specialAssignments->filter(
+      fn(Assignment $assignment) => in_array($assignment->getLocation(), [self::LOCATION_ASSIGNED_FACEDOWN, self::LOCATION_ASSIGNED_IDLE]),
+    );
 
     $permanentAssignments->merge($facedownSpecialAssignments)->update('location', self::LOCATION_HAND)->update('state', 0);
 
@@ -278,6 +296,7 @@ class Assignments extends CachedPieces
   const LOCATION_MARKET_ROW_DISCARD = 'market_row_discard';
   const LOCATION_ASSIGNED_FACEUP = 'assigned-faceup';
   const LOCATION_ASSIGNED_FACEDOWN = 'assigned-facedown';
+  const LOCATION_ASSIGNED_IDLE = 'assigned-idle'; // only in reveal-as-you-play mode: unrevealed card of an idle Character
   const LOCATION_ASSIGNED_ANY = 'assigned-%';
   const LOCATION_DRAWN = 'drawn';
 }

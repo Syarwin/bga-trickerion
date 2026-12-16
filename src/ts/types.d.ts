@@ -208,6 +208,7 @@ type AssignmentLocation =
   | 'market_row_discard'
   | 'assigned-faceup'
   | 'assigned-facedown'
+  | 'assigned-idle'
   | 'drawn';
 
 interface Performance extends Model<string, PerformanceLocation> {
@@ -545,7 +546,7 @@ interface AssignmentUnassignedArgs {
   player_id: number;
   characterName: string;
   characterId: number;
-  assignment: Assignment;
+  assignment: Assignment | null; // null when the card was never revealed (reveal-as-you-play)
 }
 
 interface AssignmentPendingArgs {

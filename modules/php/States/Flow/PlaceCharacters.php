@@ -23,6 +23,12 @@ class PlaceCharacters extends GameState
 
   function onEnteringState(int $activePlayerId)
   {
+    if (Assignments::isRevealAsYouPlay()) {
+      // cards stay face down; each one is revealed in PlaceCharacter right before its Character is placed
+      $this->notify->all('message', clienttranslate('Because of the active Prophecy, assignment cards stay hidden and are revealed one by one when placed'), []);
+      return $this->startTurnOrder();
+    }
+
     //reveal characters
     $revealedAssignments = Assignments::getInLocation(Assignments::LOCATION_ASSIGNED_FACEDOWN)->update(
       'location',
@@ -33,6 +39,11 @@ class PlaceCharacters extends GameState
       'assignments' => $revealedAssignments->toArray(),
     ]);
 
+    return $this->startTurnOrder();
+  }
+
+  private function startTurnOrder()
+  {
     //start initiative turn order
     return TurnOrderManager::launch(
       'turn',
