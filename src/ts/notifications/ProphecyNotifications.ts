@@ -1,43 +1,40 @@
 import { cards } from '../Cards.js';
-import { attachRegisteredTooltips } from '../framework/utils.js';
+import { attachRegisteredTooltips, closeCurrentTooltip } from '../framework/utils.js';
+import { getAnimationManager } from '../libLoader.js';
 
-const ALLEY_PROPHECY_ACTIVE = 'alley-active-prophecy';
-const ALLEY_PROPHECIES_PENDING = 'alley-pending-prophecies';
+async function slideToRing(prophecy: Prophecy) {
+  const el = $(`prophecy-${prophecy.id}`);
+  const ring = $(cards.getProphecyContainerId(prophecy));
+  if (!el || !ring) return;
+
+  const animationManager = await getAnimationManager();
+  await animationManager.slideAndAttach(el, ring, { duration: 500, fromPlaceholder: 'off', toPlaceholder: 'off' });
+}
 
 export class ProphecyNotifications {
   constructor() {}
 
-  async notif_activeProphecyDiscarded(_args: ActiveProphecyDiscardedArgs) {
-    const container = $(ALLEY_PROPHECY_ACTIVE);
-    if (container) {
-      container.innerHTML = '';
-    }
+  async notif_activeProphecyDiscarded(args: ActiveProphecyDiscardedArgs) {
+    const el = $(`prophecy-${args.prophecy.id}`);
+    if (!el) return;
+
+    closeCurrentTooltip();
+    const animationManager = await getAnimationManager();
+    await animationManager.fadeOutAndDestroy(el);
   }
 
   async notif_activeProphecySet(args: ActiveProphecySetArgs) {
-    const container = $(ALLEY_PROPHECY_ACTIVE);
-    if (!container) return;
-
-    container.innerHTML = cards.tplProphecy(args.prophecy);
-    attachRegisteredTooltips();
+    closeCurrentTooltip();
+    await slideToRing(args.prophecy);
   }
 
   async notif_pendingPropheciesRotated(args: PendingPropheciesRotatedArgs) {
-    const container = $(ALLEY_PROPHECIES_PENDING);
-    if (!container) return;
-
-    container.innerHTML = '';
-    for (const prophecy of args.prophecies) {
-      container.insertAdjacentHTML('beforeend', cards.tplProphecy(prophecy));
-    }
-    attachRegisteredTooltips();
+    closeCurrentTooltip();
+    await Promise.all(args.prophecies.map(slideToRing));
   }
 
   async notif_newPendingProphecyRevealed(args: NewPendingProphecyRevealedArgs) {
-    const container = $(ALLEY_PROPHECIES_PENDING);
-    if (!container) return;
-
-    container.insertAdjacentHTML('beforeend', cards.tplProphecy(args.prophecy));
+    cards.addProphecy(args.prophecy);
     attachRegisteredTooltips();
   }
 }

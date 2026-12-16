@@ -26,24 +26,16 @@ export class FortuneTelling extends State {
 
   async notif_propheciesUpdated(args: PropheciesUpdatedArgs) {
     // Re-render all pending prophecies with a brief rotation animation
-    const container = document.getElementById('alley-pending-prophecies');
-    if (!container) return;
+    // Remove every token first: each one moves into a ring another is leaving
+    args.updatedProphecies.forEach((prophecy) => $(`prophecy-${prophecy.id}`)?.remove());
 
-    // Clear existing prophecies
-    container.innerHTML = '';
-
-    // Re-add each prophecy with a fade-in animation
     for (const prophecy of args.updatedProphecies) {
-      const html = cards.tplProphecy(prophecy);
-      container.insertAdjacentHTML('beforeend', html);
+      cards.addProphecy(prophecy);
 
-      // Add a brief rotation animation class
-      const lastEl = container.lastElementChild as HTMLElement;
-      if (lastEl) {
-        lastEl.classList.add('fortune-rotated');
-        setTimeout(() => {
-          lastEl.classList.remove('fortune-rotated');
-        }, 600);
+      const el = $(`prophecy-${prophecy.id}`);
+      if (el) {
+        el.classList.add('fortune-rotated');
+        setTimeout(() => el.classList.remove('fortune-rotated'), 600);
       }
     }
 

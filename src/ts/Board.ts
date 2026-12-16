@@ -261,12 +261,14 @@ export const board = {
                 ${slotsHTML}
                 ${assignmentDecksHTML}
                 <div class="slot-prophecies">
-                  <div id="alley-active-prophecy" class="alley-prophecy-slot active"></div>
-                  <div id="alley-pending-prophecies" class="alley-prophecy-slot pending"></div>
+                  <div id="alley-active-prophecy" class="alley-prophecy-slot"></div>
+                  ${[1, 2, 3].map((state) => `<div id="alley-pending-prophecy-${state}" class="alley-prophecy-slot"></div>`).join('')}
                 </div>
               </div>`
       );
     }
+
+    [...gamedatas.prophecies.active, ...gamedatas.prophecies.pending].forEach((prophecy) => cards.addProphecy(prophecy));
 
     ////////////////////
     // THEATER

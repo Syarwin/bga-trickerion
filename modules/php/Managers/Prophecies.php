@@ -127,7 +127,7 @@ class Prophecies extends CachedPieces
     });
 
     Game::get()->notify->all('pendingPropheciesRotated', clienttranslate('Pending prophecies have been rotated clockwise.'), [
-      'prophecies' => $pendingProphecies,
+      'prophecies' => $pendingProphecies->toArray(),
     ]);
 
     $newPendingProphecy = self::pickForLocation(1, self::LOCATION_DECK, self::LOCATION_PENDING, 1)->first();

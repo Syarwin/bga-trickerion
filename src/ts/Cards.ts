@@ -526,6 +526,15 @@ export const cards = {
   //                 |_|
   /////////////////////////////////////////////////////////
 
+  // The ring of the Dark Alley orb a Prophecy sits in; Pending ones are told apart by their state
+  getProphecyContainerId(prophecy: Prophecy) {
+    return prophecy.location === 'active' ? 'alley-active-prophecy' : `alley-pending-prophecy-${prophecy.state}`;
+  },
+
+  addProphecy(prophecy: Prophecy) {
+    $(this.getProphecyContainerId(prophecy))?.insertAdjacentHTML('beforeend', this.tplProphecy(prophecy));
+  },
+
   tplProphecy(card: Prophecy, prefix = '') {
     card = Object.assign(card, staticData.prophecies[card.type]);
     let prefixId = prefix == '' ? '' : `${prefix}-`;

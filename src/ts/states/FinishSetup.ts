@@ -23,13 +23,7 @@ export class FinishSetup extends State {
 
   async notif_pendingProphecies(args: PendingPropheciesArgs) {
     // Initial pending prophecies are revealed — render them in the Dark Alley area
-    const container = document.getElementById('alley-pending-prophecies');
-    if (!container) return;
-
-    container.innerHTML = '';
-    for (const prophecy of args.prophecies) {
-      container.insertAdjacentHTML('beforeend', cards.tplProphecy(prophecy));
-    }
+    args.prophecies.forEach((prophecy) => cards.addProphecy(prophecy));
     attachRegisteredTooltips();
 
     // Update gamedatas

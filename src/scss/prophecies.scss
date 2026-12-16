@@ -92,3 +92,37 @@
     filter: brightness(1);
   }
 }
+
+// On the board the size belongs to the token itself: it keeps it while the animation manager
+// carries it outside the board
+.prophecy:not(.tooltip) {
+  --prophecyScale: 0.38;
+}
+
+// The rings of the Dark Alley orb (misc/slots/prophecies.png, 440x362).
+// Pending ring = prophecy_state: a new token enters 1 and moves clockwise 1 -> 2 -> 3 -> Active.
+#board-dark-alley-inner .slot-prophecies {
+  $size: 76px; // 200px * 0.38
+
+  .alley-prophecy-slot {
+    position: absolute;
+    width: $size;
+    height: $size;
+    left: calc(var(--ring-x) - #{math.div($size, 2)});
+    top: calc(var(--ring-y) - #{math.div($size, 2)});
+  }
+
+  $rings: (
+    'active-prophecy': (16.7%, 18.5%),
+    'pending-prophecy-1': (82.8%, 41.4%),
+    'pending-prophecy-2': (66%, 76.7%),
+    'pending-prophecy-3': (49.5%, 41.3%),
+  );
+
+  @each $ring, $position in $rings {
+    #alley-#{$ring} {
+      --ring-x: #{list.nth($position, 1)};
+      --ring-y: #{list.nth($position, 2)};
+    }
+  }
+}
