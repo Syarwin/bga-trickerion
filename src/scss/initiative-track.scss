@@ -212,6 +212,7 @@ $bronzeDark: #6e5130;
 #trickerion-board[data-board-layout='absolute'] #board-initiative {
   position: absolute;
   top: 14px;
+  bottom: 0; // full height, so the turn counter can sit at the bottom of the board
   left: 10px;
   width: 110px;
   margin: 0;
@@ -222,4 +223,54 @@ $bronzeDark: #6e5130;
   background: none;
   box-shadow: none;
   z-index: 1;
+}
+
+// "Turn X / Y" plaque: last item of the Initiative Order track
+#board-turn-counter {
+  align-self: center;
+  padding: 6px 10px;
+  border: 2px solid $ink;
+  border-radius: 8px;
+  background: $paper;
+  box-shadow: 1px 1px 3px black;
+  color: $ink;
+  font-weight: bold;
+  font-size: 20px;
+  text-align: center;
+
+  span {
+    display: block;
+    white-space: nowrap;
+  }
+}
+
+// Full board: bottom corner, just right of the track so it clears the last slot
+#trickerion-board[data-board-layout='absolute'] #board-turn-counter {
+  position: absolute;
+  bottom: 10px;
+  left: 112px;
+  width: 66px;
+  box-sizing: border-box;
+  padding: 6px 2px;
+}
+
+// Flex layout: the counter is a one-line bar under the four slots
+#trickerion-board[data-board-layout='flex'] {
+  #board-initiative {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    justify-content: start;
+  }
+
+  #board-turn-counter {
+    grid-column: 1 / -1;
+    justify-self: center; // only as wide as the text
+    padding: 2px 8px;
+    border-width: 1px;
+    border-radius: 5px;
+
+    span {
+      display: inline;
+    }
+  }
 }

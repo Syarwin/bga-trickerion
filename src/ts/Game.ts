@@ -193,6 +193,11 @@ export class Game {
     this.render(args.data as TrickerionGamedatas);
   }
 
+  async notif_newTurn(args: NewTurnArgs) {
+    this.gamedatas.globals.currentTurn = args.turn;
+    board.updateTurnCounter(args.turn);
+  }
+
   async notif_clearTurn(args: ClearTurnArgs) {
     this.bga.gameui.cancelLogs(args.notifIds);
   }

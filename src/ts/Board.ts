@@ -315,6 +315,7 @@ export const board = {
     ////////////////////
     // INITIATIVE ORDER TRACK
     this.setupInitiativeTrack(gamedatas);
+    this.updateTurnCounter(gamedatas.globals.currentTurn);
 
     // Magician boards: current player first, then the rest in table order (player.no)
     console.log(gamedatas.characters);
@@ -554,6 +555,11 @@ export const board = {
   // Slot N = initiative N (1 = first player). Each slot holds the Player marker, and above it the
   // Magician Poster when that player Advertised this turn (rulebook: "put the Poster on the slot
   // above their Player marker"). The slot number is also the Advertise cost in Coins.
+  updateTurnCounter(turn: number) {
+    const totalTurns = this.isDarkAlley() ? 7 : 5;
+    $('board-turn-counter').innerHTML = `${_('Turn')} <span>${turn} / ${totalTurns}</span>`;
+  },
+
   setupInitiativeTrack(gamedatas: TrickerionGamedatas) {
     let html = '';
     for (let slot = 1; slot <= 4; slot++) {
@@ -573,6 +579,7 @@ export const board = {
           </div>
         </div>`;
     }
+    html += '<div id="board-turn-counter"></div>';
     $('board-initiative').insertAdjacentHTML('beforeend', html);
 
     for (let slot = 1; slot <= 4; slot++) {

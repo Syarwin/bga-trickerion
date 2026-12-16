@@ -25,7 +25,7 @@ class TurnPreparation extends GameState
   function onEnteringState(int $activePlayerId)
   {
     $turn = Globals::getCurrentTurn();
-    $this->notify->all('message', clienttranslate('Turn ${turn} begins'), ['turn' => $turn]);
+    $this->notify->all('newTurn', clienttranslate('Turn ${turn} begins'), ['turn' => $turn]);
 
     //adjust initiative
     $turn = Globals::getCurrentTurn();

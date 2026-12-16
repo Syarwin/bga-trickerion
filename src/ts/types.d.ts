@@ -830,6 +830,10 @@ interface PendingPropheciesArgs {
   prophecies: Prophecy[];
 }
 
+interface NewTurnArgs {
+  turn: number;
+}
+
 interface AssignmentsRevealedArgs {
   assignments: Assignment[];
 }
