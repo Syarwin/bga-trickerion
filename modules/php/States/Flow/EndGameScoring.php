@@ -42,6 +42,12 @@ class EndGameScoring extends GameState
       Players::score('scoreTricks', clienttranslate('Scoring level 3 tricks'), false);
     }
 
+    //tie-break: the player who's ahead in the Initiative Order (lower number) wins
+    $players = Players::getAll();
+    foreach ($players as $player) {
+      $player->setScoreAux($players->count() - $player->getInitiative());
+    }
+
     return DummyEnd::class;
   }
 }

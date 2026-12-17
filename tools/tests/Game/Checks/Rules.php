@@ -31,14 +31,10 @@ use BgaTools\Harness\Db;
  * checked, and checks a Dark Alley card or Prophecy could break are skipped
  * on a Dark Alley table.
  *
- * Known, not fixed yet (doc/bugs.md), switched off below: C7 (tie-break),
- * C5 (2-player Advertise cost), D5 (beginners' setup prepares Stocks Escape).
+ * Known, not fixed yet (doc/bugs.md), switched off below: C5 (2-player Advertise cost), D5 (beginners' setup prepares Stocks Escape).
  */
 final class Rules
 {
-    /** TEMPORARY: off until doc/bugs.md C7 (tie-break) is fixed; set to true then. */
-    private const CHECK_TIE_BREAK = false;
-
     /** TEMPORARY: off until doc/bugs.md C5 (2-player Initiative slots 1 and 3) is fixed; set to true then. */
     private const CHECK_TWO_PLAYER_ADVERTISE = false;
 
@@ -207,7 +203,7 @@ final class Rules
             $prepare  = self::CHECK_BEGINNERS_SETUP_PREPARE || $label !== 'actChooseMagician' || !Globals::isBeginnersSetup();
             $failures = [...$failures, ...self::move($this->last, $now, $transitions, $prepare)];
         }
-        if ($stateId === 99 && self::CHECK_TIE_BREAK) {
+        if ($stateId === 99) {
             $failures = [...$failures, ...self::tieBreak($now)];
         }
         $this->last = $now;
