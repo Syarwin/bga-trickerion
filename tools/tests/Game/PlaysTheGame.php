@@ -47,21 +47,4 @@ trait PlaysTheGame
     {
         return $this->h->read(fn(Table $game) => array_map('intval', $game->gamestate->getActivePlayerList()));
     }
-
-    /**
-     * A database diff without what the game writes on purpose outside an
-     * action.
-     *
-     * TEMPORARY, a known finding left in so the bot sees past it: Reschedule's
-     * args (TrickMarkers::getRescheduleData()) move each scheduled marker to
-     * `temp` and back, which logs two `trick_marker` updates per page load.
-     * Remove once the args stop writing.
-     *
-     * @param list<string> $diff
-     * @return list<string>
-     */
-    private static function withoutUntrackedWrites(array $diff): array
-    {
-        return array_values(array_filter($diff, fn(string $line) => preg_match('/^log \[\d+\] added: .*"table":"trick_marker".*"type":"update"/', $line) !== 1));
-    }
 }

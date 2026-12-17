@@ -283,7 +283,7 @@ final class RandomPlayTest extends TestCase
             $after = $full ? DbState::capture($skip) : DbState::checksums($skip);
 
             if ($full) {
-                $writes = self::withoutUntrackedWrites(DbState::diff($before, $after));
+                $writes = DbState::diff($before, $after);
             } else {
                 $added = [];
                 foreach (Db::rows('SELECT * FROM `log` WHERE `id` > ' . $logMark['last'] . ' ORDER BY `id`') as $row) {
@@ -294,7 +294,7 @@ final class RandomPlayTest extends TestCase
                     fn(string $table) => "{$table}: changed by the page load (BOT_FULL_DIFF=1 shows the rows)",
                     array_keys(array_filter($after, fn(?int $sum, string $table) => $sum !== ($before[$table] ?? null), ARRAY_FILTER_USE_BOTH)),
                 );
-                array_push($writes, ...self::withoutUntrackedWrites(DbState::diff(['log' => []], ['log' => $added])));
+                array_push($writes, ...DbState::diff(['log' => []], ['log' => $added]));
                 $logNow = self::logMark();
                 if ($logNow['rows'] - count($added) !== $logMark['rows']) {
                     $writes[] = sprintf('log: %d rows up to id %d, then %d up to id %d', $logMark['rows'], $logMark['last'], $logNow['rows'], $logNow['last']);
