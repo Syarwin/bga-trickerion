@@ -59,7 +59,7 @@ class LearnTrick extends ActionStateWithRevert
 
   public function isDoable(int $playerId): bool
   {
-    return !is_null($this->getTargetLocation($playerId));
+    return !is_null($this->getTargetLocation($playerId)) && !empty($this->getActionArgs($playerId)['availableTricks']);
   }
 
   /** Where the new Trick goes, null if the player has no empty Trick slot. */
@@ -88,15 +88,17 @@ class LearnTrick extends ActionStateWithRevert
 
     $availableCategories = $this->getNodeArgs('categories', Trick::getAllCategories());
 
+    $useDice = $this->getNodeArgs('useDice', false);
+
+    // The favourite category still costs a die, so it needs one that is not turned to 'x'
     $canTakeFavoriteCategory = $this->getNodeArgs('canTakeFavoriteCategory', false);
-    if ($canTakeFavoriteCategory) {
+    if ($canTakeFavoriteCategory && (!$useDice || !empty(Dice::getDice(Dice::DICE_TYPE_TRICK)))) {
       $favoriteCategory = $player->getMagician()->getFavoriteTrickCategory();
       if (!in_array($favoriteCategory, $availableCategories)) {
         $availableCategories[] = $favoriteCategory;
       }
     }
 
-    $useDice = $this->getNodeArgs('useDice', false);
     if ($useDice) {
       foreach (Dice::getDice(Dice::DICE_TYPE_TRICK) as $die) {
         if ($die == Dice::ANY) {
@@ -150,16 +152,13 @@ class LearnTrick extends ActionStateWithRevert
         }),
       );
 
+      // Learned from the favourite category with no matching die: any remaining die can be turned to 'x'
       if (count($dice) == 0) {
-        $this->notify->all(
-          'message',
-          clienttranslate('${player_name} learned trick from his favourite category so no die is turned to \'x\''),
-          [
-            'player_id' => $activePlayerId,
-          ],
-        );
-      } elseif (count($dice) == 1 || count($allDice) == 1) {
-        Dice::setDieUnavailable(Dice::DICE_TYPE_TRICK, $dice[0] ?? $allDice[0]);
+        $dice = $allDice;
+      }
+
+      if (count($dice) == 1) {
+        Dice::setDieUnavailable(Dice::DICE_TYPE_TRICK, $dice[0]);
       } else {
         Engine::insertAsChild([
           'state' => MakeDieUnavailable::class,
