@@ -12,6 +12,7 @@ export class DieNotifications {
 
   async notif_dieMadeUnavailable(args: DiceMadeUnavailableArgs) {
     const gamedatas = bga.gameui.gamedatas as TrickerionGamedatas;
+    gamedatas.globals.dice[args.dieType as keyof Dice][Number(args.dieId)] = 'not-available';
 
     const slotKey = dice.getSlotKey(args.dieType, args.dieId);
     await dice.rollDie(slotKey, 'not-available', 'turn');
