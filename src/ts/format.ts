@@ -135,7 +135,8 @@ export function getFaceLabel(face: string | number, dieType: string): string {
 
 // Readable name of a die face in the log
 const formatDieFace = function (face: string | number, dieType: string): string {
-  if (dieType === 'character' && face !== 'not-available') return formatIcon(String(face));
+  // Characters and Trick categories have icons, as on the dice themselves
+  if (dieType !== 'money' && face !== NOT_AVAILABLE && face !== ANY) return formatIcon(String(face));
   return dieType === 'money' && !isNaN(Number(face)) ? formatIcon('coin', face) : getFaceLabel(face, dieType);
 };
 
