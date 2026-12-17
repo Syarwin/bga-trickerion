@@ -9,17 +9,16 @@ export class ComponentNotifications {
 
   async notif_componentBought(args: ComponentBoughtArgs) {
     const component = args.component;
-    const count = args.count;
     const playerId = args.player_id;
-    let newCount = count;
+    // The server's new total: the client copy is stale after a discard
+    const newCount = component.count;
 
     const gamedatas = bga.gameui.gamedatas as TrickerionGamedatas;
     const playerComponents = gamedatas.components.player[playerId];
     if (playerComponents) {
       const existing = playerComponents.find((c: Component) => c.type === component.type);
       if (existing) {
-        existing.count += count;
-        newCount = existing.count;
+        existing.count = newCount;
         existing.location = component.location;
       }
     }
