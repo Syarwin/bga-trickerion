@@ -36,10 +36,18 @@ class ChooseMagician extends ActionStateWithRevert
     $selectedMagicians = Magicians::getInLocation(Magicians::LOCATION_PLAYER);
     $selectedFavoriteTrickCategories = $selectedMagicians->map(fn($magician) => $magician->getFavoriteTrickCategory())->toArray();
 
+    $availableMagicians = Magicians::getInLocation(Magicians::LOCATION_AVAILABLE)->whereNot(
+      'favoriteTrickCategory',
+      $selectedFavoriteTrickCategories,
+    );
+
+    // Priestess of Mysticism's ability needs Prophecies
+    if (Globals::isDarkAlley() && !Globals::isIncludeProphecies()) {
+      $availableMagicians = $availableMagicians->filter(fn($magician) => $magician->getType() !== 'M03_PriestessOfMysticism');
+    }
+
     $args = [
-      'availableMagicians' => Magicians::getInLocation(Magicians::LOCATION_AVAILABLE)
-        ->whereNot('favoriteTrickCategory', $selectedFavoriteTrickCategories)
-        ->toArray(),
+      'availableMagicians' => $availableMagicians->toArray(),
     ];
     return $args;
   }
