@@ -1274,6 +1274,13 @@ $theaterHeight: 580px;
   transform-origin: top left;
   scale: 0.8;
   rotate: 45deg;
+  // The rotated square's empty corners reach past the board, over the action buttons:
+  // only what is drawn inside takes the mouse
+  pointer-events: none;
+
+  #board-theater-inner > * {
+    pointer-events: auto;
+  }
 
   #board-theater-inner {
     border: none;
