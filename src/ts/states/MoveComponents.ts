@@ -1,7 +1,7 @@
 import { State } from '../framework/State.js';
 import { clearPossible, getCurrentPlayerId } from '../framework/utils.js';
 import { onClick } from '../framework/event.js';
-import { formatIcon } from '../format.js';
+import { formatIcon, getComponentDisplayName } from '../format.js';
 
 export class MoveComponents extends State {
   private _currentArgs: MoveComponentsArgs | null = null;
@@ -70,7 +70,7 @@ export class MoveComponents extends State {
 
     // Top-bar buttons, always shown
     for (const component of args.availableComponents) {
-      const label = `${formatIcon(component.type)} ${_(component.type)}${component.count > 1 ? ` ×${component.count}` : ''}`;
+      const label = `${formatIcon('component-' + component.type)} ${getComponentDisplayName(component.type)}${component.count > 1 ? ` ×${component.count}` : ''}`;
       this.bga.statusBar.addActionButton(label, () => pick(component), { color: 'secondary' });
     }
   }
@@ -119,7 +119,7 @@ export class MoveComponents extends State {
     // Always show buttons for replace targets + Cancel
     this.bga.statusBar.removeActionButtons();
     for (const used of args.usedSlots) {
-      const label = _('Replace') + ` ${formatIcon(used.type)} ${_(used.type)}`;
+      const label = _('Replace') + ` ${formatIcon('component-' + used.type)} ${getComponentDisplayName(used.type)}`;
       this.bga.statusBar.addActionButton(label, () => {
         clearPossible();
         this.bga.statusBar.removeActionButtons();

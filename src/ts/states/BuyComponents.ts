@@ -132,7 +132,7 @@ export class ClientBuyComponentsCount extends State {
       const totalCost = effectiveCost * count;
       const isBargain = count > max;
 
-      let btnLabel = `${count} × ${formatIcon(componentType)} → ${totalCost} ${formatIcon('coin')}`;
+      let btnLabel = `${count} × ${formatIcon('component-' + componentType)} → ${totalCost} ${formatIcon('coin')}`;
       if (isBargain || args.remainingActionPoints > 0) {
         // Bargain is possible - go to Phase 3
         this.bga.statusBar.addActionButton(btnLabel, () => {

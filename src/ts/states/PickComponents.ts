@@ -1,13 +1,13 @@
 import { State } from '../framework/State.js';
 import { clearPossible } from '../framework/utils.js';
-import { formatIcon } from '../format.js';
+import { formatIcon, getComponentDisplayName } from '../format.js';
 
 /**
  * PickComponents visual state.
  *
  * The player has a budget (totalValue) and can pick components up to that value.
- * Shows remaining budget, available component types as clickable icons with cost.
- * When budget is depleted, auto-resolves. Player can "Done" early.
+ * Shows available component types as clickable icons with cost.
+ * When the value is used up, auto-resolves. Player can "Done" early.
  */
 export class PickComponents extends State {
   private _currentArgs: PickComponentsArgs | null = null;
@@ -32,19 +32,8 @@ export class PickComponents extends State {
   private _showPicker(args: PickComponentsArgs) {
     this.bga.statusBar.removeActionButtons();
 
-    // Show budget info
     const remaining = args.remainingValue;
     const total = args.totalValue;
-
-    // Budget progress display
-    this.bga.statusBar.addActionButton(
-      _('Budget: ${r}/${t} for ${loc}')
-        .replace('${r}', String(remaining))
-        .replace('${t}', String(total))
-        .replace('${loc}', _(args.location)),
-      () => {},
-      { disabled: true }
-    );
 
     if (!args.availableComponents.length && remaining <= 0) {
       this.bga.statusBar.addActionButton(_('Budget used — resolving...'), () => {}, { disabled: true });
@@ -54,9 +43,9 @@ export class PickComponents extends State {
     // Show available components as clickable icons with cost
     for (const component of args.availableComponents) {
       const cost = this._componentCost(component);
-      // Use component icon + name + coin cost
-      const icon = formatIcon(component);
-      const label = `${icon} ${_(component)} (${cost} ${formatIcon('coin')})`;
+      // Use component icon + name + value
+      const icon = formatIcon('component-' + component);
+      const label = `${icon} ${getComponentDisplayName(component)} (${cost})`;
       const canAfford = cost <= remaining;
 
       this.bga.statusBar.addActionButton(

@@ -408,11 +408,11 @@ export const board = {
     const toggleBtn = document.getElementById('trickerion-board-layout-toggle');
     if (toggleBtn) {
       const currentLayout = this.getBoardLayout();
-      toggleBtn.textContent = currentLayout === 'flex' ? 'Switch to Full Board' : 'Switch to Flex Layout';
+      toggleBtn.textContent = currentLayout === 'flex' ? _('Switch to Full Board') : _('Switch to Flex Layout');
       toggleBtn.title =
         currentLayout === 'flex'
-          ? 'Switch to absolute positioned full board layout'
-          : 'Switch to flexible individual boards layout';
+          ? _('Switch to absolute positioned full board layout')
+          : _('Switch to flexible individual boards layout');
     }
   },
 

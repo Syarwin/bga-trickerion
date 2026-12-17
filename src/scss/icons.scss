@@ -24,6 +24,11 @@
     box-shadow: 1px 1px 1px #000000b8;
     border-radius: 3px;
   }
+
+  // Half size in buttons, so they don't grow taller
+  .bgabutton & [class*='meeple-component-'] {
+    width: 1rem;
+  }
 }
 
 // #animation-coin,

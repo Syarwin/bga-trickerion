@@ -1,6 +1,6 @@
 import { State } from '../framework/State.js';
 import { clearPossible } from '../framework/utils.js';
-import { formatIcon } from '../format.js';
+import { formatIcon, getComponentDisplayName } from '../format.js';
 
 export class DiscardComponents extends State {
   onEnteringState(args: DiscardComponentArgs, isCurrentPlayerActive: boolean) {
@@ -18,7 +18,7 @@ export class DiscardComponents extends State {
     this.bga.statusBar.removeActionButtons();
 
     for (const component of args.availableComponents) {
-      const label = `${formatIcon(component.type)} ${_(component.type)}${component.count > 1 ? ` ×${component.count}` : ''}`;
+      const label = `${formatIcon('component-' + component.type)} ${getComponentDisplayName(component.type)}${component.count > 1 ? ` ×${component.count}` : ''}`;
       this.bga.statusBar.addActionButton(label, () => {
         clearPossible();
         this.bga.statusBar.removeActionButtons();

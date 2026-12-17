@@ -29,10 +29,10 @@ class PickComponents extends ActionStateWithRevert
       id: States::ST_PICK_COMPONENTS,
       type: StateType::ACTIVE_PLAYER,
       description: clienttranslate(
-        '${actplayer} must pick components to put in ${location} with a total value of ${totalValue} (remaining: ${remainingValue})',
+        '${actplayer} must choose free components for their ${location} (value left: ${remainingValue} of ${totalValue})',
       ),
       descriptionMyTurn: clienttranslate(
-        '${you} must pick components to put in ${location} with a total value of ${totalValue} (remaining: ${remainingValue})',
+        '${you} must choose free components for your ${location} (value left: ${remainingValue} of ${totalValue})',
       ),
     );
   }
@@ -57,6 +57,7 @@ class PickComponents extends ActionStateWithRevert
       'remainingValue' => $totalValue - $totalPickedValue,
       'availableComponents' => Components::getAffordableComponents($totalValue - $totalPickedValue),
       'location' => Components::getLocationName($location),
+      'i18n' => ['location'],
     ];
     return $args;
   }
