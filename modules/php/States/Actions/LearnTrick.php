@@ -16,6 +16,7 @@ use Bga\Games\trickerionlegendsofillusion\Constants\States;
 use Bga\Games\trickerionlegendsofillusion\Framework\Db\Log;
 use Bga\Games\trickerionlegendsofillusion\Framework\Engine\Engine;
 use Bga\Games\trickerionlegendsofillusion\Managers\Dice;
+use Bga\Games\trickerionlegendsofillusion\Models\Character;
 use Bga\Games\trickerionlegendsofillusion\Models\Trick;
 
 class LearnTrick extends ActionStateWithRevert
@@ -54,6 +55,30 @@ class LearnTrick extends ActionStateWithRevert
       ];
     }
     return clienttranslate('Learn a trick');
+  }
+
+  public function isDoable(int $playerId): bool
+  {
+    return !is_null($this->getTargetLocation($playerId));
+  }
+
+  /** Where the new Trick goes, null if the player has no empty Trick slot. */
+  private function getTargetLocation(int $playerId): ?string
+  {
+    $location = $this->getNodeArgs('location');
+    if (!is_null($location)) {
+      return $location;
+    }
+
+    if (Tricks::getFiltered($playerId, Tricks::LOCATION_PLAYER_BOARD)->count() < 3) {
+      return Tricks::LOCATION_PLAYER_BOARD;
+    }
+
+    $hasEngineerSlot =
+      Players::get($playerId)->hasSpecialist(Character::TYPE_ENGINEER) &&
+      Tricks::getFiltered($playerId, Tricks::LOCATION_ENGINEER_BOARD)->count() == 0;
+
+    return $hasEngineerSlot ? Tricks::LOCATION_ENGINEER_BOARD : null;
   }
 
   public function getActionArgs(int $activePlayerId): array
@@ -109,7 +134,10 @@ class LearnTrick extends ActionStateWithRevert
       throw new UserException(clienttranslate('You cannot take this trick.'));
     }
 
-    $location = $this->getNodeArgs('location', Tricks::LOCATION_PLAYER_BOARD);
+    $location = $this->getTargetLocation($activePlayerId);
+    if (is_null($location)) {
+      throw new UserException(clienttranslate('You have no empty Trick slot.'));
+    }
 
     $trick->learnTrick($activePlayerId, $location);
 

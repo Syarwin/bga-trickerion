@@ -38,12 +38,6 @@ final class RandomPlayer
     /** Undo is kept rare: it plays back what the game just did. */
     private const UNDO_CHANCE = 0.03;
 
-    /**
-     * TEMPORARY (doc/bugs.md B10): a 5th Trick crashes the game (no symbol left), so the bot
-     * never learns one while it holds 4. Remove with the checks using it once B10 is fixed.
-     */
-    private const MAX_TRICKS = 4;
-
     /** Anytime discards throw things away: rare. */
     private const ANYTIME_CHANCE = 0.02;
 
@@ -96,9 +90,7 @@ final class RandomPlayer
         return match ($stateId) {
             S::ST_CHOOSE_MAGICIAN         => $this->one('actChooseMagician', 'magicianId', array_column($args['availableMagicians'], 'id'), $args),
             S::ST_PICK_COMPONENTS         => $this->pickComponents($playerId, $args, $datas),
-            S::ST_LEARN_TRICK             => $this->tricksHeld($playerId, $datas) >= self::MAX_TRICKS
-                                                ? $this->skipOrDeadEnd('Learn a 5th trick (B10, avoided)', $args)
-                                                : $this->one('actLearnTrick', 'trickId', array_column($args['availableTricks'], 'id'), $args),
+            S::ST_LEARN_TRICK             => $this->one('actLearnTrick', 'trickId', array_column($args['availableTricks'], 'id'), $args),
             S::ST_HIRE_CHARACTER          => $this->one('actHireCharacter', 'characterType', $args['availableCharacterTypes'], $args),
             S::ST_PREPARE_TRICK           => $this->one('actPrepareTrick', 'trickId', array_column($args['availableTricks'], 'id'), $args),
             S::ST_DRAW_ASSIGNMENT_CARDS   => $this->drawAssignmentCards($args),
@@ -118,7 +110,7 @@ final class RandomPlayer
                                                 ? ['action' => 'actAdvertise', 'args' => []]
                                                 : $this->skipOrDeadEnd('Advertise without the coins', $args),
             S::ST_PLACE_CHARACTER         => $this->placeCharacter($args),
-            S::ST_PLAY_LOCATION_ACTIONS   => $this->one('actPlayAction', 'actionId', $this->locationActions($playerId, $args, $datas), $args),
+            S::ST_PLAY_LOCATION_ACTIONS   => $this->one('actPlayAction', 'actionId', array_map('strval', array_keys($args['availableActions'])), $args),
             S::ST_PERFORMANCE             => $this->one('actSelectPerformance', 'performanceId', array_column($args['availablePerformances'], 'id'), $args),
             S::ST_DISCARD_COMPONENT       => $this->one('actDiscardComponent', 'componentId', array_column($args['availableComponents'], 'id'), $args),
             S::ST_DISCARD_TRICK           => $this->one('actDiscardTrick', 'trickId', array_column($args['availableTricks'], 'id'), $args),
@@ -359,23 +351,6 @@ final class RandomPlayer
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
-
-    /** The location's actions, but Learn Trick while the player holds {@see MAX_TRICKS} (TEMPORARY, B10). @return list<string> */
-    private function locationActions(int $playerId, array $args, array $datas): array
-    {
-        $actions = array_map('strval', array_keys($args['availableActions']));
-        if ($this->tricksHeld($playerId, $datas) >= self::MAX_TRICKS) {
-            $actions = array_values(array_diff($actions, ['learn_trick']));
-        }
-
-        return $actions;
-    }
-
-    /** How many Tricks the player holds, from `getAllDatas()`. */
-    private function tricksHeld(int $playerId, array $datas): int
-    {
-        return count($datas['tricks']['player'][$playerId] ?? []);
-    }
 
     private function skipOrDeadEnd(string $what, array $args): array
     {
