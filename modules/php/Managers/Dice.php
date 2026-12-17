@@ -39,11 +39,13 @@ class Dice
         $dice[$dieType][$dieIndex] = self::NOT_AVAILABLE;
         Globals::setDice($dice);
 
-        Game::get()->bga->notify->all('dieMadeUnavailable', clienttranslate('${player_name} has turned ${dieFace} to "X"'), [
+        Game::get()->bga->notify->all('dieMadeUnavailable', clienttranslate('${player_name} has turned ${dieFace} on the ${dieName} to "X"'), [
           'player_id' => Players::getActiveId(),
           'dieType' => $dieType,
+          'dieName' => self::getDieName($dieType),
           'dieFace' => $dieFace,
           'dieId' => $dieIndex,
+          'i18n' => ['dieName'],
         ]);
       }
     }
@@ -83,13 +85,15 @@ class Dice
         }
         Globals::setDice($dice);
 
-        Game::get()->bga->notify->all('dieRerolled', clienttranslate('${player_name} has rerolled ${dieFace} to ${newDieFace}'), [
+        Game::get()->bga->notify->all('dieRerolled', clienttranslate('${player_name} has rerolled the ${dieName} from ${dieFace} to ${newDieFace}'), [
           'player_id' => Players::getActiveId(),
           'dieType' => $dieType,
           'dieId' => $dieId,
           'dieFace' => $dieFace,
           'newDieFace' => $dice[$dieType][$dieId],
           'newDice' => $dice,
+          'dieName' => self::getDieName($dieType),
+          'i18n' => ['dieName'],
         ]);
       }
     }
@@ -103,15 +107,26 @@ class Dice
       $dice[$dieType][$dieId] = $dieFace;
       Globals::setDice($dice);
 
-      Game::get()->bga->notify->all('dieSet', clienttranslate('${player_name} has set ${oldDieFace} to ${newDieFace}'), [
+      Game::get()->bga->notify->all('dieSet', clienttranslate('${player_name} has set the ${dieName} from ${oldDieFace} to ${newDieFace}'), [
         'player_id' => Players::getActiveId(),
         'dieType' => $dieType,
         'dieId' => $dieId,
         'oldDieFace' => $oldDieFace,
         'newDieFace' => $dieFace,
         'newDice' => $dice,
+        'dieName' => self::getDieName($dieType),
+        'i18n' => ['dieName'],
       ]);
     }
+  }
+
+  private static function getDieName(string $dieType): string
+  {
+    return match ($dieType) {
+      self::DICE_TYPE_TRICK => clienttranslate('Dahlgaard Residence die'),
+      self::DICE_TYPE_CHARACTER => clienttranslate('Inn die'),
+      self::DICE_TYPE_MONEY => clienttranslate('Bank die'),
+    };
   }
 
   public static function getTrickDieFaces()

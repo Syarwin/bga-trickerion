@@ -14,7 +14,6 @@ use Bga\Games\trickerionlegendsofillusion\Constants\States;
 use Bga\Games\trickerionlegendsofillusion\Framework\Db\Collection;
 use Bga\Games\trickerionlegendsofillusion\Framework\Db\Log;
 use Bga\Games\trickerionlegendsofillusion\Managers\Components;
-use Bga\Games\trickerionlegendsofillusion\Models\Component;
 use Override;
 
 class DiscardComponents extends ActionStateWithRevert
@@ -70,10 +69,9 @@ class DiscardComponents extends ActionStateWithRevert
     $component->setCount(0);
     $component->setLocation(Components::LOCATION_PLAYER_BOARD);
 
-    $this->notify->all('componentDiscarded', clienttranslate('${player_name} discards all ${componentName}'), [
+    $this->notify->all('componentDiscarded', clienttranslate('${player_name} discards all ${component}'), [
       'player_id' => $activePlayerId,
       'component' => $component,
-      'componentName' => Component::getComponentName($component->getType()),
     ]);
 
     return $this->resolve(['discardComponentId' => $componentId]);

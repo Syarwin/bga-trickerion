@@ -90,6 +90,55 @@ export const formatString = function (str: string) {
   return str;
 };
 
+export const NOT_AVAILABLE = 'not-available';
+export const ANY = 'any';
+
+/** Human-readable labels for tooltips */
+export const getFaceLabels = function (): Record<string, Record<string | number, string>> {
+  return {
+    trick: {
+      escape: _('Escape'),
+      mechanical: _('Mechanical'),
+      optical: _('Optical'),
+      spiritual: _('Spiritual'),
+      any: _('Any'),
+    },
+    character: {
+      apprentice: _('Apprentice'),
+      assistant: _('Assistant'),
+      manager: _('Manager'),
+      engineer: _('Engineer'),
+    },
+    money: {},
+  };
+};
+
+/**
+ * Get a human-readable label for a die face.
+ *
+ * @param face the face value (e.g., 'escape', 'apprentice', 3, 'not-available', 'any')
+ * @param dieType the die type ('character', 'trick', or 'money')
+ * @returns a human-readable label
+ */
+export function getFaceLabel(face: string | number, dieType: string): string {
+  if (face === NOT_AVAILABLE) return 'X';
+  if (face === ANY) return '?';
+
+  const labels = getFaceLabels();
+
+  if (typeof face === 'string' && labels[dieType]?.[face]) {
+    return labels[dieType][face];
+  }
+
+  return `${face} ${dieType === 'money' ? 'coins' : ''}`.trim();
+}
+
+// Readable name of a die face in the log
+const formatDieFace = function (face: string | number, dieType: string): string {
+  if (dieType === 'character' && face !== 'not-available') return formatIcon(String(face));
+  return dieType === 'money' && !isNaN(Number(face)) ? formatIcon('coin', face) : getFaceLabel(face, dieType);
+};
+
 export const logOverride = {
   coin: (args: { coin: string }) => {
     return formatIcon('coin');
@@ -165,18 +214,28 @@ export const logOverride = {
     return result;
   },
   character: (args: { character: Character }) => {
-    return args.character.type;
+    const data = staticData.characters[args.character?.type];
+    return data ? _(data.name) : args.character?.type;
   },
   component: (args: { component: Component }) => {
     return formatIcon('component-' + args.component.type);
   },
   secondComponent: (args: { secondComponent?: Component }) => {
-    return args.secondComponent?.type;
+    return args.secondComponent ? formatIcon('component-' + args.secondComponent.type) : args.secondComponent;
   },
   dice: (args: { dice: Dice }) => {
-    const allDice = [...args.dice.trick, ...args.dice.character, ...args.dice.money];
-
-    return allDice.join(', ');
+    return (['trick', 'character', 'money'] as const)
+      .flatMap((dieType) => args.dice[dieType].map((face: string | number) => formatDieFace(face, dieType)))
+      .join(', ');
+  },
+  dieFace: (args: { dieFace: string | number; dieType: string }) => {
+    return formatDieFace(args.dieFace, args.dieType);
+  },
+  oldDieFace: (args: { oldDieFace: string | number; dieType: string }) => {
+    return formatDieFace(args.oldDieFace, args.dieType);
+  },
+  newDieFace: (args: { newDieFace: string | number; dieType: string }) => {
+    return formatDieFace(args.newDieFace, args.dieType);
   },
   // Translated name, tinted by theater; Cards.watchLogPerformances binds the card preview on hover
   performance: (args: { performance: Performance }) => {
@@ -196,11 +255,18 @@ export const logOverride = {
     ].filter((p) => p);
     return parts.length ? parts.join(' ') : _('nothing');
   },
+  // Prophecies have no name: show what they do
   prophecy: (args: { prophecy: Prophecy }) => {
-    return args.prophecy.type;
+    const data = staticData.prophecies[args.prophecy?.type];
+    return data ? `<i>${data.ability.map((t: string) => formatString(_(t))).join(' ')}</i>` : args.prophecy?.type;
   },
   assignments: (args: { assignments: Assignment[] }) => {
-    return args.assignments.map((a) => a.type).join(', ');
+    return args.assignments
+      .map((a) => {
+        const data = staticData.assignments[a.type];
+        return data?.name ? _(data.name) : a.type;
+      })
+      .join(', ');
   },
 };
 

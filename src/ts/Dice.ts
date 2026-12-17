@@ -8,7 +8,7 @@
  * Die faces match the PHP definitions in Managers/Dice.php.
  */
 
-import { formatIcon } from './format.js';
+import { ANY, formatIcon, getFaceLabels, NOT_AVAILABLE } from './format.js';
 import { addCustomTooltip } from './framework/utils.js';
 import { getAnimationManager, useDice } from './libLoader.js';
 
@@ -29,48 +29,9 @@ const FACE_DEFS: Record<string, (number | string)[]> = {
   'money-1': [3, 4, 4, 5, 6, 'not-available'],
 };
 
-/** Human-readable labels for tooltips */
-export const getFaceLabels = function (): Record<string, Record<string | number, string>> {
-  return {
-    trick: {
-      escape: _('Escape'),
-      mechanical: _('Mechanical'),
-      optical: _('Optical'),
-      spiritual: _('Spiritual'),
-      any: _('Any'),
-    },
-    character: {
-      apprentice: _('Apprentice'),
-      assistant: _('Assistant'),
-      manager: _('Manager'),
-      engineer: _('Engineer'),
-    },
-    money: {},
-  };
+export const getDieName = function (dieType: string): string {
+  return { trick: _('Dahlgaard Residence die'), character: _('Inn die'), money: _('Bank die') }[dieType];
 };
-
-const NOT_AVAILABLE = 'not-available';
-const ANY = 'any';
-
-/**
- * Get a human-readable label for a die face.
- *
- * @param face the face value (e.g., 'escape', 'apprentice', 3, 'not-available', 'any')
- * @param dieType the die type ('character', 'trick', or 'money')
- * @returns a human-readable label
- */
-export function getFaceLabel(face: string | number, dieType: string): string {
-  if (face === NOT_AVAILABLE) return 'X';
-  if (face === ANY) return '?';
-
-  const labels = getFaceLabels();
-
-  if (typeof face === 'string' && labels[dieType]?.[face]) {
-    return labels[dieType][face];
-  }
-
-  return `${face} ${dieType === 'money' ? 'coins' : ''}`.trim();
-}
 
 let diceManager: any = null;
 
@@ -220,11 +181,7 @@ export const dice = {
     if (!faces) return;
 
     const type = die.type;
-    const typeDisplay = {
-      trick: _('Dahlgaard Residence die'),
-      character: _('Inn die'),
-      money: _('Bank die'),
-    }[type];
+    const typeDisplay = getDieName(type);
     const currentFace = die.face;
 
     const FACE_LABELS = getFaceLabels();

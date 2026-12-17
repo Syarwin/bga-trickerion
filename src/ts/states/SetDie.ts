@@ -1,6 +1,7 @@
 import { State } from '../framework/State.js';
 import { onClick } from '../framework/event.js';
-import { getFaceLabel } from '../Dice.js';
+import { getDieName } from '../Dice.js';
+import { getFaceLabel } from '../format.js';
 
 /**
  * Map die type + index → DOM element id.
@@ -25,13 +26,13 @@ export class SetDie extends State {
         onClick(domId, () => {
           // Transition to client state for Phase 2
           this.bga.states.setClientState('client_setDieFace', {
-            descriptionmyturn: _('${you} must select a face for ${dieType} die'),
+            descriptionmyturn: _('${you} must select a face for the ${dieType}'),
             args: {
               ...args,
               selectedDieType: dieType,
               selectedDieId: dieId,
               selectedDomId: domId,
-              dieType,
+              dieType: getDieName(dieType),
             },
           });
         });

@@ -102,8 +102,8 @@ class Component extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\DB_M
 
     $message =
       $toReplaceComponentId === null
-        ? clienttranslate('${player_name} moves <component>to the manager board')
-        : clienttranslate('${player_name} moves <component>to the manager board, replacing ${secondComponent}');
+        ? clienttranslate('${player_name} moves ${component} to the manager board')
+        : clienttranslate('${player_name} moves ${component} to the manager board, replacing ${secondComponent}');
 
     Game::get()->bga->notify->all('componentMoved', $message, [
       'player_id' => $this->getPlayerId(),

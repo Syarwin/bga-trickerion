@@ -6,9 +6,8 @@
  * for robustness when the location has no visual slot yet.
  */
 
-import { formatIcon, getComponentDisplayName } from './format.js';
+import { formatIcon, getComponentDisplayName, getFaceLabels } from './format.js';
 import { addCustomTooltip, getColorName, getPlayerNameWithColor, TooltipContent } from './framework/utils.js';
-import { getFaceLabels } from './Dice.js';
 import { staticData } from './staticData.js';
 
 /** Player id → color hex, populated by init() */
