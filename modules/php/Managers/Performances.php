@@ -157,9 +157,12 @@ class Performances extends CachedPieces
     ]);
 
     $newPerformance = Performances::pickOneForLocation(self::LOCATION_DECK, self::LOCATION_ACTIVE, 1);
-    Game::get()->bga->notify->all('performanceRevealed', clienttranslate('New performance is revealed: ${performance}'), [
-      'performance' => $newPerformance,
-    ]);
+    // The deck is empty on the last turn
+    if ($newPerformance) {
+      Game::get()->bga->notify->all('performanceRevealed', clienttranslate('New performance is revealed: ${performance}'), [
+        'performance' => $newPerformance,
+      ]);
+    }
   }
 
   /*
