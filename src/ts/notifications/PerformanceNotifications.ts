@@ -87,6 +87,7 @@ export class PerformanceNotifications {
 
   async notif_trickMarkersReturned(args: TrickMarkersReturnedArgs) {
     for (const tm of args.trickMarkers) {
+      tm.type = 'trickMarker';
       const el = $(`meeple-${tm.type}-${tm.id}`);
       if (el) el.remove();
       meeples.addMeeple(tm);

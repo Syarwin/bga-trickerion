@@ -44,6 +44,9 @@ export class TrickNotifications {
     const gamedatas = bga.gameui.gamedatas as TrickerionGamedatas;
 
     for (const marker of args.markers ?? []) {
+      // Not sent by the backend (same as in meeples.init), and it is part of the meeple's DOM id
+      marker.type = 'trickMarker';
+
       // Update gamedatas
       if (gamedatas.trickMarkers.available) {
         const availableIndex = gamedatas.trickMarkers.available.findIndex((tm) => tm.id === marker.id);

@@ -107,22 +107,15 @@ All state files in `src/ts/states/` have at least a working UI. No 🔴 stubs re
 - **Advertising Poster Overlay**: Added poster icon to magician card and player panel summary
 - **Assistant Assignment Highlight**: Fixed highlight for apprentice on assistant board
 
-### 🔄 In Progress
-
-- **Component Display Issue**: Mechaniker shows Fabric instead of Metal, Great Optico shows Metal instead of Fabric
-- **Browser Refresh Issue**: Setup steps require browser refresh to display choices made by each player
-
 ## 5. Priority for Future Work
 
 Most frontend work is complete. Future priorities would be:
 
-1. **Trick marker rendering on init** — During `meeples.init()`, trick markers with `available`/`prepared`/`scheduled` locations go to `#trickerion-pending`. Once the backend sets their location to performance-card-specific locations, `getMeepleContainer` needs to map those to the correct `.trick-marker-slot` elements.
+1. **Performance card slot link visualization** — Show link direction arrows and shard bonuses on the performance card slot grid (CSS overlay on the `.trick-marker-slot` elements).
 
-2. **Performance card slot link visualization** — Show link direction arrows and shard bonuses on the performance card slot grid (CSS overlay on the `.trick-marker-slot` elements).
+2. **Deanimation/UX polish** — Fade-in/fade-out transitions for panels, smoother card animations, responsive layout refinements.
 
-3. **Deanimation/UX polish** — Fade-in/fade-out transitions for panels, smoother card animations, responsive layout refinements.
-
-4. **Backend-driven features** — Academy markers, remaining Magician abilities, any new game mechanics.
+3. **Backend-driven features** — Academy markers, remaining Magician abilities, any new game mechanics.
 
 ---
 
