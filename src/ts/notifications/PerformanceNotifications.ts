@@ -1,7 +1,6 @@
 import { cards } from '../Cards.js';
 import { bga, attachRegisteredTooltips } from '../framework/utils.js';
 import { formatIcon } from '../format.js';
-import { meeples } from '../Meeples.js';
 import { getAnimationManager } from '../libLoader.js';
 
 function perfContainer(state: number): string {
@@ -83,14 +82,5 @@ export class PerformanceNotifications {
       });
     }
     $(animId)?.remove();
-  }
-
-  async notif_trickMarkersReturned(args: TrickMarkersReturnedArgs) {
-    for (const tm of args.trickMarkers) {
-      tm.type = 'trickMarker';
-      const el = $(`meeple-${tm.type}-${tm.id}`);
-      if (el) el.remove();
-      meeples.addMeeple(tm);
-    }
   }
 }
