@@ -29,7 +29,7 @@ class HiredCharacterSetup extends AutomaticActionState
       ->getType();
 
     if ($specialistType === Character::TYPE_ASSISTANT) {
-      Characters::hire(Character::TYPE_APPRENTICE, $activePlayerId, Characters::LOCATION_IDLE_ASSISTANT_BOARD);
+      Characters::hire(Character::TYPE_APPRENTICE, $activePlayerId, Characters::LOCATION_IDLE_ASSISTANT_BOARD, true);
     } elseif ($specialistType === Character::TYPE_ENGINEER) {
       //nothing now, but after all initial magicians and tricks are taken
       $this->notify->all(

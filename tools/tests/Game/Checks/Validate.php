@@ -266,11 +266,8 @@ final class Validate
         }
 
         // C5 (code, B12): no two of a player's apprentices share an idle apprentice slot.
-        // TEMPORARY: off until doc/bugs.md B12 is fixed (the game picks the slot, the bot cannot avoid it);
-        // set it back to true then
-        $checkApprenticeSlots = false;
         $idle = [];
-        foreach ($checkApprenticeSlots ? $rows : [] as $c) {
+        foreach ($rows as $c) {
             if ($c['character_type'] === 'apprentice' && str_starts_with($c['character_idle_location'], 'idle-apprentice-') && $c['character_location'] !== 'supply') {
                 $key = "{$c['player_id']}/{$c['character_idle_location']}";
                 if (isset($idle[$key])) {

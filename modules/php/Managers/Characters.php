@@ -69,7 +69,7 @@ class Characters extends CachedPieces
           'player_id' => $playerId,
           'character_type' => $type,
           'nbr' => $type === Character::TYPE_APPRENTICE ? 4 : 1,
-          'character_idle_location' => Character::getCharacterIdleLocation($type),
+          'character_idle_location' => Character::getCharacterIdleLocation($type, $playerId),
         ];
       }
     }
@@ -102,13 +102,13 @@ class Characters extends CachedPieces
   {
     $character = self::getFiltered($playerId, Characters::LOCATION_SUPPLY, $type)->first();
 
-    $character->setLocation($location);
-
     // Set the idle location based on where the character is being placed
-    $idleLocation = Character::getCharacterIdleLocation($type);
+    // Computed while the character is still in the supply, so it doesn't count as occupying a slot
+    $idleLocation = Character::getCharacterIdleLocation($type, $playerId);
     if ($isSetup && $location == Characters::LOCATION_IDLE_ASSISTANT_BOARD) {
       $idleLocation = $location;
     }
+    $character->setLocation($location);
     $character->setIdleLocation($idleLocation);
 
     Game::get()->bga->notify->all('characterHired', clienttranslate('${player_name} hires ${character}'), [
@@ -376,11 +376,17 @@ class Characters extends CachedPieces
   const LOCATION_IDLE_ASSISTANT_BOARD = 'idle-assistant-board';
   const LOCATION_IDLE_ENGINEER_BOARD = 'idle-engineer-board';
 
-  public static function getFreeApprenticeSlot(): string
+  public static function getFreeApprenticeSlot(int $playerId): string
   {
+    // Idle location, not the current one: an apprentice out on the board keeps its slot
+    $takenSlots = self::getFiltered($playerId)
+      ->filter(fn($character) => $character->getLocation() !== self::LOCATION_SUPPLY)
+      ->map(fn($character) => $character->getIdleLocation())
+      ->toArray();
+
     $slots = [self::LOCATION_IDLE_APPRENTICE_1, self::LOCATION_IDLE_APPRENTICE_2, self::LOCATION_IDLE_APPRENTICE_3];
     foreach ($slots as $slot) {
-      if (self::getInLocation($slot)->empty()) {
+      if (!in_array($slot, $takenSlots)) {
         return $slot;
       }
     }

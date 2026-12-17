@@ -103,7 +103,7 @@ class HireCharacter extends ActionStateWithRevert
 
     // TODO : check why LOCATION_INCOMING was used
     //        $location = $this->getNodeArgs("location", Character::getCharacterIdleLocation($characterType));
-    $location = Character::getCharacterIdleLocation($characterType);
+    $location = Character::getCharacterIdleLocation($characterType, $activePlayerId);
     Characters::hire($characterType, $activePlayerId, $location);
 
     $useDice = $this->getNodeArgs('useDice', false);

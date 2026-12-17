@@ -81,14 +81,14 @@ class Character extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\DB_M
    * Returns the default idle location for a given character type, independent of game state.
    * This is used when creating characters and when no specific idle location has been set.
    */
-  public static function getCharacterIdleLocation(string $type)
+  public static function getCharacterIdleLocation(string $type, int $playerId)
   {
     if (self::isSpecialistType($type)) {
       return self::getSpecialistLocation($type);
     }
 
     if ($type === Character::TYPE_APPRENTICE) {
-      return Characters::getFreeApprenticeSlot();
+      return Characters::getFreeApprenticeSlot($playerId);
     }
 
     return Characters::LOCATION_IDLE_PLAYER_BOARD;
