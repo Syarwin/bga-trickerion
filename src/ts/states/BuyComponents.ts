@@ -194,7 +194,7 @@ export class ClientBuyComponentsBargain extends State {
 
     // Bargain amounts
     if (args.remainingActionPoints > 0 && totalCost > 0) {
-      const maxBargain = Math.min(args.remainingActionPoints, totalCost);
+      const maxBargain = Math.min(args.remainingActionPoints, totalCost - 1);
       for (let bargain = 1; bargain <= maxBargain; bargain++) {
         const finalCost = totalCost - bargain;
         this.addActionBtn(

@@ -220,8 +220,8 @@ final class RandomPlayer
      * As BuyComponents.ts, but only what the server takes: a component, a
      * location, a count up to `max` (the client offers up to `maxWithBargain`,
      * and the server refuses anything past `max`), and a bargain from 0 to
-     * min(AP, total cost - 1) (the client offers up to the full cost; the
-     * rules: "You may never decrease the total price to 0").
+     * min(AP, total cost - 1) (rules: "You may never decrease the total price
+     * to 0").
      */
     private function buyComponents(array $args): array
     {
