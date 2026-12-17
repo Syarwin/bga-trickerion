@@ -37,7 +37,7 @@ class PlaceCharacter extends ActionStateWithRevert
 
   private function isSkipped()
   {
-    return count($this->getActionArgs(Players::getActiveId())['availableAssignments']) == 0;
+    return count(Assignments::getAvailableAssignments(Players::getActiveId())) == 0;
   }
 
   public function onEnteringState(int $activePlayerId, array $args)
@@ -60,15 +60,16 @@ class PlaceCharacter extends ActionStateWithRevert
 
   public function getActionArgs(int $activePlayerId): array
   {
-    $availableAssignments = Assignments::getAvailableAssignments($activePlayerId);
-    $args = [
-      'availableAssignments' => $availableAssignments,
+    // private: with the P20 prophecy these cards are still hidden from the opponents
+    return [
+      '_private' => [
+        'active' => ['availableAssignments' => Assignments::getAvailableAssignments($activePlayerId)],
+      ],
     ];
-    return $args;
   }
 
   #[PossibleAction]
-  public function actPlace(int $characterId, string $locationId, array $args, int $activePlayerId)
+  public function actPlace(int $characterId, string $locationId, int $activePlayerId)
   {
     Log::step();
     $character = Characters::get($characterId);
@@ -81,7 +82,7 @@ class PlaceCharacter extends ActionStateWithRevert
 
     $availableAssignments = array_map(function ($availableAssignment) {
       return $availableAssignment['assignment'];
-    }, $args['availableAssignments']);
+    }, Assignments::getAvailableAssignments($activePlayerId));
 
     if (!in_array($assignment, $availableAssignments)) {
       throw new UserException('You can only place a character with a valid assignment card');
@@ -108,7 +109,7 @@ class PlaceCharacter extends ActionStateWithRevert
   }
 
   #[PossibleAction]
-  public function actLeaveIdle(int $characterId, int $activePlayerId, array $args)
+  public function actLeaveIdle(int $characterId, int $activePlayerId)
   {
     Log::step();
     $revealAsYouPlay = Assignments::isRevealAsYouPlay();

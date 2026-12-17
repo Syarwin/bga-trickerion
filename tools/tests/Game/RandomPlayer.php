@@ -305,7 +305,7 @@ final class RandomPlayer
     /** A character to one of its possible locations, or left idle. */
     private function placeCharacter(array $args): array
     {
-        $entries = $args['availableAssignments'];
+        $entries = $args['_private']['availableAssignments'];
         if ($entries === []) {
             return $this->skipOrDeadEnd('Place a character with none to place', $args);
         }

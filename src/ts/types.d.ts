@@ -365,11 +365,13 @@ interface PerformanceArgs extends GenericArguments {
 type Day = 'thursday' | 'friday' | 'saturday' | 'sunday';
 
 interface PlaceCharacterArgs extends GenericArguments {
-  availableAssignments: {
-    assignment: Assignment;
-    character: Character;
-    possibleLocations: CharacterLocation[];
-  }[];
+  _private?: {
+    availableAssignments: {
+      assignment: Assignment;
+      character: Character;
+      possibleLocations: CharacterLocation[];
+    }[];
+  };
 }
 
 interface DiscardTrickArgs extends GenericArguments {
@@ -590,7 +592,6 @@ interface CharacterPlacedArgs {
 interface ApprenticeMovedToAssistantArgs {
   player_id: number;
   character: Character;
-  attachedAssignment: Assignment;
 }
 
 interface ComponentBoughtArgs {

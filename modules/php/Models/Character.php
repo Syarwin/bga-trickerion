@@ -164,15 +164,12 @@ class Character extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\DB_M
   {
     $this->setIdleLocation(Characters::LOCATION_IDLE_ASSISTANT_BOARD);
 
-    $attachedAssignment = $this->getAssignmentCard();
-
     Game::get()->notify->all(
       'apprenticeMovedToAssistant',
       clienttranslate('${player_name} moves ${character} to their assistant board'),
       [
         'player_id' => $this->getPlayerId(),
         'character' => $this,
-        'attachedAssignment' => $attachedAssignment,
       ],
     );
   }

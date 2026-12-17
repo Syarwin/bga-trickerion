@@ -16,6 +16,8 @@ const IDLE_TO_SLOT: Record<string, string> = {
   'idle-assistant-board': 'assistant',
 };
 
+type PlaceCharacterEntry = NonNullable<PlaceCharacterArgs['_private']>['availableAssignments'][number];
+
 export class PlaceCharacter extends State {
   private _selectedCharacterId: number | null = null;
   private _selectedSlotHolder: Element | null = null;
@@ -61,13 +63,14 @@ export class PlaceCharacter extends State {
     const playerId = getCurrentPlayerId();
 
     // Make each available character meeple clickable
-    for (const entry of args.availableAssignments) {
+    const availableAssignments = args._private?.availableAssignments ?? [];
+    for (const entry of availableAssignments) {
       const meepleEl = meeples.getMeeple(entry.character);
       onClick(meepleEl, () => this._selectCharacter(entry));
     }
 
     // One-click Workshop placement: both Workshop slots are equivalent, no need to pick one
-    const workshopEntries = args.availableAssignments.filter((entry) => this._isWorkshopOnly(entry));
+    const workshopEntries = availableAssignments.filter((entry) => this._isWorkshopOnly(entry));
     for (const entry of workshopEntries) {
       const type = entry.character.type;
       let label = _('Place ${character} in the Workshop').replace('${character}', _(staticData.characters[type].name));
@@ -82,7 +85,7 @@ export class PlaceCharacter extends State {
 
   // ── Selection Logic ────────────────────────────────────
 
-  private _selectCharacter(entry: PlaceCharacterArgs['availableAssignments'][0]) {
+  private _selectCharacter(entry: PlaceCharacterEntry) {
     // Deselect previous
     this._deselect();
     // Drop the per-character Workshop buttons: only this character's choices remain
@@ -139,25 +142,21 @@ export class PlaceCharacter extends State {
     this.bga.statusBar.addActionButton(
       _('Cancel'),
       () => {
-        const args: PlaceCharacterArgs = {
-          anytimeActions: [],
-          availableAssignments: this._getCurrentArgs(),
-        };
-        this.onPlayerActivationChange(args, true);
+        this.onPlayerActivationChange(this._currentArgs!, true);
       },
       { color: 'alert' }
     );
   }
 
   /** True if every possible location is a Workshop slot (both give 0 AP, so either is fine) */
-  private _isWorkshopOnly(entry: PlaceCharacterArgs['availableAssignments'][0]): boolean {
+  private _isWorkshopOnly(entry: PlaceCharacterEntry): boolean {
     return (
       entry.possibleLocations.length > 0 &&
       entry.possibleLocations.every((locationId) => /^board-workshop-\d+$/.test(locationId))
     );
   }
 
-  private _placeInWorkshop(entry: PlaceCharacterArgs['availableAssignments'][0]) {
+  private _placeInWorkshop(entry: PlaceCharacterEntry) {
     this.bga.actions.performAction('actPlace', {
       characterId: entry.character.id,
       locationId: entry.possibleLocations[0],
@@ -196,14 +195,6 @@ export class PlaceCharacter extends State {
       return `board-workshop-${playerId}-${wsMatch[1]}`;
     }
     return locationId;
-  }
-
-  /**
-   * Return the current available assignments from the stored args.
-   * Used when re-rendering after cancel without a server round-trip.
-   */
-  private _getCurrentArgs(): PlaceCharacterArgs['availableAssignments'] {
-    return this._currentArgs?.availableAssignments ?? [];
   }
 
   // ── Notification handlers ──────────────────────────────
