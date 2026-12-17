@@ -170,6 +170,18 @@ class Characters extends CachedPieces
     return new Collection($locations);
   }
 
+  // 2-3 player rules: two or one +1 Action Point slots are not used (same slots Board.ts leaves out)
+  public static function isBlockedLocation($location): bool
+  {
+    $minPlayers = match ($location) {
+      self::LOCATION_BOARD_DOWNTOWN_2, self::LOCATION_BOARD_MARKET_ROW_2, self::LOCATION_BOARD_DARK_ALLEY_2 => 3,
+      self::LOCATION_BOARD_DOWNTOWN_3, self::LOCATION_BOARD_MARKET_ROW_3, self::LOCATION_BOARD_DARK_ALLEY_3 => 4,
+      default => 0,
+    };
+
+    return Players::count() < $minPlayers;
+  }
+
   public static function isTheaterLocation($location)
   {
     return in_array($location, [

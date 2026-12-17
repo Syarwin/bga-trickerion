@@ -129,7 +129,7 @@ class Character extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\DB_M
       $isOccupied = Characters::getFiltered($this->getPlayerId(), $location)->first() !== null;
     }
 
-    if ($isOccupied) {
+    if ($isOccupied || Characters::isBlockedLocation($location)) {
       return false;
     }
 

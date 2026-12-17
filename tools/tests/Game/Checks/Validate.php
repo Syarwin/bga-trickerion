@@ -29,9 +29,8 @@ use BgaTools\Harness\Db;
  * What a move did (payments, scores, orders) is checked by {@see Rules}.
  *
  * Not checked, because they are known as not implemented yet (doc/bugs.md):
- * the 2-player Initiative slots 1 and 3 (C5), blocked +1 AP slots at 2-3
- * players (C6), the number of Tricks a player may hold (B10). Dark Alley
- * tables are not played by the bot yet.
+ * the 2-player Initiative slots 1 and 3 (C5), the number of Tricks a player
+ * may hold (B10). Dark Alley tables are not played by the bot yet.
  *
  * Expect the first bot runs to find bugs in this file as well as in the game
  * (a rule read too strictly, a legitimate mid-flow state): fix the check, say
