@@ -67,7 +67,10 @@ class Magician extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\DB_Mo
       foreach ($trickTypes as $trickType) {
         $trick = Tricks::getAll()->where('type', $trickType)->first();
         $trick->learnTrick($this->getPlayerId(), $location);
-        $trick->prepare(false);
+        // The Engineer's Trick starts unprepared
+        if ($location !== Tricks::LOCATION_ENGINEER_BOARD) {
+          $trick->prepare(false);
+        }
       }
     }
 

@@ -31,19 +31,12 @@ use BgaTools\Harness\Db;
  * checked, and checks a Dark Alley card or Prophecy could break are skipped
  * on a Dark Alley table.
  *
- * Known, not fixed yet (doc/bugs.md), switched off below: C5 (2-player Advertise cost), D5 (beginners' setup prepares Stocks Escape).
+ * Known, not fixed yet (doc/bugs.md), switched off below: C5 (2-player Advertise cost).
  */
 final class Rules
 {
     /** TEMPORARY: off until doc/bugs.md C5 (2-player Initiative slots 1 and 3) is fixed; set to true then. */
     private const CHECK_TWO_PLAYER_ADVERTISE = false;
-
-    /**
-     * TEMPORARY: off until doc/bugs.md D5 is fixed; set to true then. The beginners' setup
-     * (Magician::doBeginnersSetup) prepares every Trick it hands out, the Escape player's Stocks
-     * Escape too, without its 2 Metal: PR2/PR3 fail on every beginners' table with an Escape Magician.
-     */
-    private const CHECK_BEGINNERS_SETUP_PREPARE = false;
 
     private const SPECIALISTS = ['manager', 'assistant', 'engineer'];
 
@@ -200,8 +193,7 @@ final class Rules
         $this->failures = [];
         $now            = self::snapshot();
         if ($this->last !== null && !str_starts_with($label, 'actUndo') && !Globals::isDarkAlley()) {
-            $prepare  = self::CHECK_BEGINNERS_SETUP_PREPARE || $label !== 'actChooseMagician' || !Globals::isBeginnersSetup();
-            $failures = [...$failures, ...self::move($this->last, $now, $transitions, $prepare)];
+            $failures = [...$failures, ...self::move($this->last, $now, $transitions)];
         }
         if ($stateId === 99) {
             $failures = [...$failures, ...self::tieBreak($now)];
@@ -212,7 +204,7 @@ final class Rules
     }
 
     /** @param list<int> $transitions @return list<string> */
-    private static function move(array $before, array $after, array $transitions, bool $prepare): array
+    private static function move(array $before, array $after, array $transitions): array
     {
         $failures = [];
         $endTurn  = in_array(S::ST_END_TURN_PHASE, $transitions, true);
@@ -248,7 +240,7 @@ final class Rules
 
             $had = $before['prepared'][$trickId] ?? 0;
             $has = $after['prepared'][$trickId] ?? 0;
-            if ($has <= $had || !$prepare) {
+            if ($has <= $had) {
                 continue;
             }
             // PR1 (RB Prepare): only a Trick with no Trick markers on the card itself
