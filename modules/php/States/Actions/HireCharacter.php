@@ -55,6 +55,11 @@ class HireCharacter extends ActionStateWithRevert
     return clienttranslate('Hire a character');
   }
 
+  public function isDoable(int $playerId): bool
+  {
+    return count($this->getActionArgs($playerId)['availableCharacterTypes']) > 0;
+  }
+
   public function getActionArgs(int $activePlayerId): array
   {
     $sourceName = $this->getNodeArgs('sourceName');
@@ -78,6 +83,12 @@ class HireCharacter extends ActionStateWithRevert
 
     $availableCharacterTypes = $availableCharacters->pluck('type')->toArray();
     $availableCharacterTypes = array_unique($availableCharacterTypes);
+
+    // Two apprentices never share a slot: with none free (3 on the Player Board, none for the Assistant), no more can be hired
+    if (Characters::getFreeApprenticeSlot($activePlayerId) === null) {
+      $availableCharacterTypes = array_diff($availableCharacterTypes, [Character::TYPE_APPRENTICE]);
+    }
+    $availableCharacterTypes = array_values($availableCharacterTypes);
 
     $args = [
       'sourceName' => $sourceName,

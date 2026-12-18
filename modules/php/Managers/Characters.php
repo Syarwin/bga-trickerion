@@ -376,13 +376,16 @@ class Characters extends CachedPieces
   const LOCATION_IDLE_ASSISTANT_BOARD = 'idle-assistant-board';
   const LOCATION_IDLE_ENGINEER_BOARD = 'idle-engineer-board';
 
-  public static function getFreeApprenticeSlot(int $playerId): string
+  /**
+   * Where a newly hired apprentice would idle: the first free slot of the Player Board, else the
+   * Assistant's Board Extension slot (when the player has an Assistant and no apprentice is there).
+   * Null when there is none: two apprentices never share a slot, so no more can be hired.
+   */
+  public static function getFreeApprenticeSlot(int $playerId): ?string
   {
     // Idle location, not the current one: an apprentice out on the board keeps its slot
-    $takenSlots = self::getFiltered($playerId)
-      ->filter(fn($character) => $character->getLocation() !== self::LOCATION_SUPPLY)
-      ->map(fn($character) => $character->getIdleLocation())
-      ->toArray();
+    $hired = self::getFiltered($playerId)->filter(fn($character) => $character->getLocation() !== self::LOCATION_SUPPLY);
+    $takenSlots = $hired->map(fn($character) => $character->getIdleLocation())->toArray();
 
     $slots = [self::LOCATION_IDLE_APPRENTICE_1, self::LOCATION_IDLE_APPRENTICE_2, self::LOCATION_IDLE_APPRENTICE_3];
     foreach ($slots as $slot) {
@@ -390,7 +393,16 @@ class Characters extends CachedPieces
         return $slot;
       }
     }
-    return self::LOCATION_IDLE_APPRENTICE_3;
+
+    // The Assistant itself also idles on its board, so only an apprentice there takes the slot
+    $hasAssistant = $hired->where('type', Character::TYPE_ASSISTANT)->count() > 0;
+    $apprenticeOnAssistantBoard =
+      $hired->where('type', Character::TYPE_APPRENTICE)->where('idleLocation', self::LOCATION_IDLE_ASSISTANT_BOARD)->count() > 0;
+    if ($hasAssistant && !$apprenticeOnAssistantBoard) {
+      return self::LOCATION_IDLE_ASSISTANT_BOARD;
+    }
+
+    return null;
   }
 
   const LOCATION_BOARD_ANY = 'board-%';
