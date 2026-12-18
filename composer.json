@@ -18,6 +18,7 @@
         "test-serial": ["@putenv XDEBUG_MODE=off", "phpunit -c tools/tests/phpunit.xml"],
         "bot": ["Composer\\Config::disableProcessTimeout", "@php tools/bot.php"],
         "bot-report": "@php tools/bot.php --report",
+        "bot-replay": "@php tools/bot-replay.php",
         "bot-coverage": ["Composer\\Config::disableProcessTimeout", "@php tools/bot.php --coverage"],
         "bot-remote": "@php tools/bot.php --remote"
     }

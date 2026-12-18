@@ -76,9 +76,18 @@ final class RandomPlayTest extends TestCase
     /** The args the last move was picked from, as its player got them. */
     private array $lastArgs = [];
 
+    /** @var list<array{int, int, string, array}>|null the moves of a replayed failure: player, state, action, args */
+    private ?array $replay = null;
+
     /** @return iterable<string, array{int, string, int}> */
     public static function games(): iterable
     {
+        if (($file = getenv('BOT_REPLAY')) !== false && $file !== '') {
+            [$count, $variant, $seed] = self::parseReplay($file)[0];
+            yield "replay {$file}" => [$count, $variant, $seed];
+
+            return;
+        }
         foreach (self::seeds() as $seed) {
             foreach ([2, 3, 4] as $count) {
                 foreach (array_keys(self::VARIANTS) as $variant) {
@@ -86,6 +95,31 @@ final class RandomPlayTest extends TestCase
                 }
             }
         }
+    }
+
+    /**
+     * A failure's file ({@see failureReport()}): the table it was played at and every move it sent.
+     *
+     * @return array{array{int, string, int}, list<array{int, int, string, array}>}
+     */
+    private static function parseReplay(string $file): array
+    {
+        $path = is_file($file) ? $file : dirname(__DIR__, 3) . '/' . $file;
+        $text = @file_get_contents($path);
+        if ($text === false || !preg_match('/^(\d+) players (\w+), seed (\d+), move /', $text, $head)) {
+            throw new \LogicException("BOT_REPLAY={$file}: not a failure file of the bot");
+        }
+        $moves = [];
+        foreach (explode("\n", $text) as $line) {
+            if (preg_match('/^\s*\d+\. (\d+) \[(\d+)\] (\w+) (.*)$/', $line, $m)) {
+                $moves[] = [(int) $m[1], (int) $m[2], $m[3], json_decode($m[4], true, 512, JSON_THROW_ON_ERROR)];
+            }
+        }
+        if ($moves === []) {
+            throw new \LogicException("BOT_REPLAY={$file}: no moves in it");
+        }
+
+        return [[(int) $head[1], $head[2], (int) $head[3]], $moves];
     }
 
     /** @return list<int> */
@@ -125,10 +159,22 @@ final class RandomPlayTest extends TestCase
         $players = array_slice(self::PLAYER_IDS, 0, $count);
 
         try {
+            // Dice and shuffles drawn from the seed, the move number and the action alone: a code
+            // change that adds or drops a random draw somewhere no longer shifts the rest of the game
+            $this->h->requestSeed = $seed;
+            if (getenv('BOT_REPLAY')) {
+                $this->replay = self::parseReplay(getenv('BOT_REPLAY'))[1];
+            }
             $this->h->createTable($players, self::VARIANTS[$variant], $seed);
             $bot = new RandomPlayer($seed);
             while ($this->h->stateId() !== self::END_GAME) {
                 $this->assertLessThan(self::MAX_MOVES, count($this->moves), 'the game never ends');
+                if ($this->replay !== null && count($this->moves) >= count($this->replay)) {
+                    // Every recorded move was played and nothing failed: the failure is gone
+                    fwrite(STDERR, sprintf("\nREPLAY: all %d moves played, no failure\n", count($this->replay)));
+
+                    return;
+                }
                 $this->playOneMove($bot, $players);
                 if (count($this->moves) % self::GC_EVERY === 0) {
                     gc_collect_cycles();
@@ -147,6 +193,11 @@ final class RandomPlayTest extends TestCase
                     default                                  => (string) $e,
                 },
             );
+            if ($this->replay !== null) {
+                // A replay is not a game of the log: no entry, no failure file
+                // The table failing a check is the bug; a move it refuses is a replay that no longer fits
+                $this->fail(($e instanceof AssertionFailedError ? 'REPLAY: the failure is still there, at move ' : 'REPLAY DIVERGED: a recorded move was refused, at move ') . count($this->moves) . ": {$failure}");
+            }
             $file = $this->record($variant, $count, $seed, $this->failureReport($failure, $variant, $count, $seed));
             $this->fail(sprintf(
                 "%s\n\nlast moves:\n%s\n\nDetails: %s",
@@ -155,7 +206,9 @@ final class RandomPlayTest extends TestCase
                 $file,
             ));
         }
-        $this->record($variant, $count, $seed, null);
+        if ($this->replay === null) {
+            $this->record($variant, $count, $seed, null);
+        }
     }
 
     /** The game into the bot's log ({@see BotRuns::record()}). */
@@ -199,6 +252,7 @@ final class RandomPlayTest extends TestCase
             'Code:   ' . BotRuns::code(),
             'Run:    ' . (getenv('BOT_RUN') ?: '-'),
             'Replay: ' . BotRuns::replayCommand($variant, $count, $seed),
+            'Replay mode: moves (composer bot-replay -- <this file>)',
             '',
             '── Moves (player, [state], action, args)',
             ...$moves,
@@ -221,13 +275,23 @@ final class RandomPlayTest extends TestCase
     private function playOneMove(RandomPlayer $bot, array $players): void
     {
         $multi    = $this->stateType() === StateType::MULTIPLE_ACTIVE_PLAYER;
-        $playerId = $multi ? $bot->anyOf($this->activePlayers()) : $this->h->activePlayerId();
+        $playerId = match (true) {
+            $this->replay !== null => $this->replay[count($this->moves)][0],
+            $multi                 => $bot->anyOf($this->activePlayers()),
+            default                => $this->h->activePlayerId(),
+        };
 
         [$stateId, $args, $datas, $writes] = $this->loadPageAndWrites($playerId);
         $this->lastArgs = $args;
         $this->assertSame([], $writes, "a page load for player {$playerId} wrote to the database");
 
-        $move = $bot->move($stateId, $playerId, $args, $datas);
+        if ($this->replay !== null) {
+            [$rPlayer, $rState, $rAction, $rArgs] = $this->replay[count($this->moves)];
+            $this->assertSame($rState, $stateId, 'REPLAY DIVERGED: move ' . (count($this->moves) + 1) . " was sent in state {$rState}, the table is in {$stateId}");
+            $move = ['player' => $rPlayer, 'action' => $rAction, 'args' => $rArgs];
+        } else {
+            $move = $bot->move($stateId, $playerId, $args, $datas);
+        }
         $line = sprintf('%d [%d] %s %s', $move['player'], $stateId, $move['action'], json_encode($move['args']));
         $this->moves[] = $line;
 

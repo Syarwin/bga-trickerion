@@ -69,6 +69,25 @@ A failure writes `tools/bot-runs/failures/<game>-<code>.txt` with every move and
 line; a seed replays the same game only on the same code. `tools/replay-failures.sh <pattern>`
 replays every failure matching a pattern.
 
+**Replaying the moves of a failure** (after a fix, or any code change): a seed rerun makes the bot
+pick moves again, and a changed game can send it elsewhere, so a pass proves little. Instead:
+
+```bash
+composer bot-replay -- tools/bot-runs/failures/2p-standard-seed7782-<code>.txt
+```
+
+It sends the file's recorded moves to the current code. The last line tells which of three it is:
+
+- `REPLAY: the failure is still there, at move N`: the bug is not fixed.
+- `REPLAY DIVERGED: ...`: a recorded move is now refused or arrives in another state, so the
+  fix changed the game before the bug; the file no longer proves anything (play new seeds).
+- `REPLAY: all N moves played, no failure` (OK): the bug is gone for this exact game.
+
+Dice and shuffles come from the seed, the move number and the action (`Harness::$requestSeed`),
+so code that draws random numbers elsewhere does not change the game. Only files whose header has
+a `Replay mode: moves` line replay exactly; older ones will most likely diverge. A replay adds
+nothing to `runs.jsonl` and writes no failure file. It uses its own schema (`bga_harness_tr_replay`).
+
 **Another computer** (ported from Nemesis/Robinson, `tests/Game/BotRemote.php`): once
 `composer bot-remote set user@host`, then `BOT_FORCE_REMOTE=1 BOT_DETACH=1 BOT_SEEDS=new:1000
 composer bot` leaves it playing there (the clone is `~/bga-trickerion`, its own schema and SSH
