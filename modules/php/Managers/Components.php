@@ -149,7 +149,15 @@ class Components extends CachedPieces
         $availableSpace = $maxSpace - $component->getCount();
 
         $availableBargain = LocationActions::getRemainingActionPoints();
-        $maxWithBargain = min($availableSpace, $maxAffordableByCoins + $availableBargain);
+        // One bargain point takes 1 coin off the total, and the total cannot drop below 1.
+        $maxWithBargain = 0;
+        for ($n = $availableSpace; $n >= 1; $n--) {
+          $total = $n * $componentCost;
+          if ($total - min($availableBargain, $total - 1) <= $playerCoins) {
+            $maxWithBargain = $n;
+            break;
+          }
+        }
 
         $maxCounts[$component->getType()][$location] = [
           'max' => min($availableSpace, $maxAffordableByCoins),

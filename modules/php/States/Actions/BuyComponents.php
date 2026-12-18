@@ -15,6 +15,7 @@ use Bga\Games\trickerionlegendsofillusion\Framework\Db\Log;
 use Bga\Games\trickerionlegendsofillusion\Managers\Components;
 use Bga\Games\trickerionlegendsofillusion\Managers\LocationActions;
 use Bga\Games\trickerionlegendsofillusion\Managers\MarketRow;
+use Bga\Games\trickerionlegendsofillusion\Managers\Players;
 
 class BuyComponents extends ActionStateWithRevert
 {
@@ -88,13 +89,17 @@ class BuyComponents extends ActionStateWithRevert
       throw new UserException(clienttranslate('You cannot place this component at this location'));
     }
 
-    if ($count < 1 || $count > $args['availableComponents'][$component][$locationId]['max']) {
+    if ($count < 1 || $count > $args['availableComponents'][$component][$locationId]['maxWithBargain']) {
       throw new UserException(clienttranslate('Invalid count'));
     }
 
     $cost = $args['availableComponents'][$component][$locationId]['effectiveCost'] * $count;
-    if ($bargain > $args['remainingActionPoints'] || ($bargain > 0 && $bargain >= $cost)) {
+    if ($bargain < 0 || $bargain > $args['remainingActionPoints'] || ($bargain > 0 && $bargain >= $cost)) {
       throw new UserException(clienttranslate('Bargain is not correct'));
+    }
+
+    if ($cost - $bargain > Players::get($activePlayerId)->getCoins()) {
+      throw new UserException(clienttranslate('You cannot afford this'));
     }
 
     Components::addComponent($activePlayerId, $component, $locationId, $count, $bargain);
