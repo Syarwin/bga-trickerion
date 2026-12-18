@@ -19,11 +19,12 @@ class TurnPreparation extends GameState
 {
   function __construct(protected Game $game)
   {
-    parent::__construct($game, id: States::ST_TURN_PREPARATION, type: StateType::GAME);
+    parent::__construct($game, id: States::ST_TURN_PREPARATION, type: StateType::GAME, updateGameProgression: true);
   }
 
   function onEnteringState(int $activePlayerId)
   {
+    Globals::setTurnProgress(0);
     $turn = Globals::getCurrentTurn();
     $this->notify->all('newTurn', clienttranslate('Turn ${turn} begins'), ['turn' => $turn]);
 

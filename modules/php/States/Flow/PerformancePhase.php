@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\trickerionlegendsofillusion\States\Flow;
 
+use Bga\Games\trickerionlegendsofillusion\Managers\Globals;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
 use Bga\Games\trickerionlegendsofillusion\Framework\Engine\Engine;
@@ -16,11 +17,12 @@ class PerformancePhase extends GameState
 {
   function __construct(protected Game $game)
   {
-    parent::__construct($game, id: States::ST_PERFORMANCE_PHASE, type: StateType::GAME);
+    parent::__construct($game, id: States::ST_PERFORMANCE_PHASE, type: StateType::GAME, updateGameProgression: true);
   }
 
   function onEnteringState(int $activePlayerId)
   {
+    Globals::setTurnProgress(70);
     $this->notify->all('message', clienttranslate('Performance Phase begins'), []);
 
     $performances = Characters::getPerformingPlayers();

@@ -16,11 +16,12 @@ class ResolveAssignments extends GameState
 {
   function __construct(protected Game $game)
   {
-    parent::__construct($game, id: States::ST_RESOLVE_ASSIGNMENTS, type: StateType::GAME);
+    parent::__construct($game, id: States::ST_RESOLVE_ASSIGNMENTS, type: StateType::GAME, updateGameProgression: true);
   }
 
   function onEnteringState()
   {
+    Globals::setTurnProgress(60);
     $pending = Globals::getPendingAssignments();
 
     foreach ($pending as $playerId => $entries) {

@@ -144,9 +144,11 @@ class Game extends \Bga\GameFramework\Table
    */
   public function getGameProgression()
   {
-    // TODO: compute and return the game progression
+    $totalTurns = Globals::isDarkAlley() ? 7 : 5;
+    // whole turns done, plus how far through this turn's phases we are (Globals::setTurnProgress, 0-99)
+    $turnsDone = max(0, Globals::getCurrentTurn() - 1) * 100 + (int) Globals::getTurnProgress();
 
-    return 0;
+    return (int) min(100, intdiv($turnsDone, $totalTurns));
   }
 
   /**

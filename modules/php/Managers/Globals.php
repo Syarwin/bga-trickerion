@@ -12,6 +12,7 @@ class Globals extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\Global
   protected static array $variables = [
     'marketRow' => 'obj',
     'currentTurn' => 'int',
+    'turnProgress' => 'int', // 0-99: how far through the current turn (see getGameProgression)
     'pickingComponents' => 'obj',
     'dice' => 'obj',
     'locationActions' => 'obj',
@@ -32,6 +33,7 @@ class Globals extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\Global
     DrawAssignmentCardsAction::init();
 
     self::setCurrentTurn(1);
+    self::setTurnProgress(0);
     self::setPickingComponents([]);
   }
 

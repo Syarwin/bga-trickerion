@@ -20,11 +20,12 @@ class EndTurnPhase extends GameState
 {
   function __construct(protected Game $game)
   {
-    parent::__construct($game, id: States::ST_END_TURN_PHASE, type: StateType::GAME);
+    parent::__construct($game, id: States::ST_END_TURN_PHASE, type: StateType::GAME, updateGameProgression: true);
   }
 
   function onEnteringState()
   {
+    Globals::setTurnProgress(95);
     Characters::payWages();
     Characters::return();
 
