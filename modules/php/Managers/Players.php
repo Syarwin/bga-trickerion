@@ -23,15 +23,15 @@ class Players extends \Bga\Games\trickerionlegendsofillusion\Framework\Managers\
   {
     parent::setupNewGame($players);
     // do custom setup by using self::getAll() or similar
-    $coins = 10;
-    $initiative = 1;
-    foreach (self::getTurnOrder() as $pId) {
+    $turnOrder = self::getTurnOrder();
+    $slots = self::getInitiativeSlots(count($turnOrder));
+    foreach ($turnOrder as $i => $pId) {
       $player = self::get($pId);
-      $player->incCoins($coins);
-      $coins += 2;
+      $initiative = $slots[$i];
+      // 10 Coins in slot 1, +2 for every further slot (2 players: slots 1 and 3 -> 10 and 14)
+      $player->incCoins(10 + 2 * ($initiative - 1));
 
       $player->setInitiative($initiative);
-      $initiative += 1;
 
       $player->setColorName(self::getColorName($player->getColor()));
       $player->setShards(1);
@@ -50,6 +50,12 @@ class Players extends \Bga\Games\trickerionlegendsofillusion\Framework\Managers\
       ][$color] ?? 'unknown';
   }
 
+  /** Initiative Order slots in use: 2 players only use the first and third slot */
+  public static function getInitiativeSlots(int $playerCount): array
+  {
+    return $playerCount === 2 ? [1, 3] : range(1, $playerCount);
+  }
+
   public static function getOrderByInitiative()
   {
     return self::getAll()->orderBy('initiative', 'ASC')->pluck('id')->toArray();
@@ -57,13 +63,13 @@ class Players extends \Bga\Games\trickerionlegendsofillusion\Framework\Managers\
 
   public static function adjustInitiative()
   {
-    $initiative = 1;
+    $slots = self::getInitiativeSlots(self::getAll()->count());
+    $i = 0;
     $players = self::getAll()
       ->orderBy('initiative', 'DESC')
       ->orderBy('score', 'ASC')
-      ->forEach(function ($player) use (&$initiative) {
-        $player->setInitiative($initiative);
-        $initiative += 1;
+      ->forEach(function ($player) use (&$i, $slots) {
+        $player->setInitiative($slots[$i++]);
       });
 
     Game::get()->bga->notify->all('initiativeAdjusted', clienttranslate('New initiative order: ${players_names}'), [

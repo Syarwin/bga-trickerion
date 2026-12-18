@@ -30,14 +30,9 @@ use BgaTools\Harness\Db;
  * beginners' games are played by the bot: rules for the Dark Alley are not
  * checked, and checks a Dark Alley card or Prophecy could break are skipped
  * on a Dark Alley table.
- *
- * Known, not fixed yet (doc/bugs.md), switched off below: C5 (2-player Advertise cost).
  */
 final class Rules
 {
-    /** TEMPORARY: off until doc/bugs.md C5 (2-player Initiative slots 1 and 3) is fixed; set to true then. */
-    private const CHECK_TWO_PLAYER_ADVERTISE = false;
-
     private const SPECIALISTS = ['manager', 'assistant', 'engineer'];
 
     /** @var list<string> found inside a request, reported after it */
@@ -215,8 +210,7 @@ final class Rules
                 $failures[] = "F1: player {$pId} lost Fame ({$was['fame']} → {$p['fame']}) outside End Turn";
             }
             // AD1 (RB Advertise): pay Coins equal to your Initiative slot, receive 2 Fame
-            if ($before['posters'][$pId] === 'supply' && $after['posters'][$pId] === 'board'
-                && (count($after['players']) > 2 || self::CHECK_TWO_PLAYER_ADVERTISE)) {
+            if ($before['posters'][$pId] === 'supply' && $after['posters'][$pId] === 'board') {
                 if ($p['fame'] - $was['fame'] !== 2 || $was['coins'] - $p['coins'] !== $was['initiative']) {
                     $failures[] = "AD1: player {$pId} advertised from initiative {$was['initiative']}: Fame {$was['fame']} → {$p['fame']}, Coins {$was['coins']} → {$p['coins']}";
                 }

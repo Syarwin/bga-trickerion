@@ -45,7 +45,7 @@ class EndGameScoring extends GameState
     //tie-break: the player who's ahead in the Initiative Order (lower number) wins
     $players = Players::getAll();
     foreach ($players as $player) {
-      $player->setScoreAux($players->count() - $player->getInitiative());
+      $player->setScoreAux(5 - $player->getInitiative());
     }
 
     return DummyEnd::class;

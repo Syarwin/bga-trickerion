@@ -29,7 +29,7 @@ use BgaTools\Harness\Db;
  * What a move did (payments, scores, orders) is checked by {@see Rules}.
  *
  * Not checked, because they are known as not implemented yet (doc/bugs.md):
- * the 2-player Initiative slots 1 and 3 (C5), the number of Tricks a player
+ * the number of Tricks a player
  * may hold (B10). Dark Alley tables are not played by the bot yet.
  *
  * Expect the first bot runs to find bugs in this file as well as in the game
@@ -70,11 +70,11 @@ final class Validate
             }
         }
 
-        // P2 (RB 563-566): the Initiative Order is a ranking of all players, 1 to N, no ties
+        // P2 (RB 563-566): the Initiative Order is a ranking of all players over the slots in use (1 to N; 2 players: 1 and 3), no ties
         $initiatives = array_map(fn(array $p) => (int) $p['player_initiative'], $players);
         sort($initiatives);
-        if ($initiatives !== range(1, count($players))) {
-            $failures[] = 'P2: initiatives are ' . implode(',', $initiatives) . ', not 1 to ' . count($players);
+        if ($initiatives !== (count($players) === 2 ? [1, 3] : range(1, count($players)))) {
+            $failures[] = 'P2: initiatives are ' . implode(',', $initiatives) . ', not the Initiative slots in use (1 to N, 2 players: 1 and 3)';
         }
 
         // P3 (RB 472, code): one Magician per player at most; nobody holds a magician still `available`
