@@ -112,9 +112,8 @@ class HireCharacter extends ActionStateWithRevert
       throw new UserException('You cannot hire this character');
     }
 
-    // TODO : check why LOCATION_INCOMING was used
-    //        $location = $this->getNodeArgs("location", Character::getCharacterIdleLocation($characterType));
-    $location = Character::getCharacterIdleLocation($characterType, $activePlayerId);
+    // Downtown hires wait at the Inn (incoming) and only join the team in Return Characters (End Turn)
+    $location = $this->getNodeArgs('location', Character::getCharacterIdleLocation($characterType, $activePlayerId));
     Characters::hire($characterType, $activePlayerId, $location);
 
     $useDice = $this->getNodeArgs('useDice', false);

@@ -1,7 +1,7 @@
 import { State } from '../framework/State.js';
 import { onClick } from '../framework/event.js';
 import { dice } from '../Dice.js';
-import { formatIcon } from '../format.js';
+import { formatIcon, getFaceLabels } from '../format.js';
 
 /** Map character die slot key → DOM element id */
 const CHAR_DIE_SLOTS: Record<string, string> = {
@@ -31,7 +31,7 @@ export class HireCharacter extends State {
 
     // Fallback: action buttons for each available character type
     for (const charType of args.availableCharacterTypes) {
-      this.addActionBtn(formatIcon(charType) + ' ' + _(charType), 'actHireCharacter', { characterType: charType });
+      this.addActionBtn(formatIcon(charType) + ' ' + (getFaceLabels().character[charType] ?? _(charType)), 'actHireCharacter', { characterType: charType });
     }
   }
 }

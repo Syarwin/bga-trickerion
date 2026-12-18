@@ -12,7 +12,7 @@ export class StateProcessor {
 
   process(args: GenericArguments, stateArgs: Gamestate) {
     if (args?.customStateDescription) {
-      this.changePageTitle(args.customStateDescription);
+      this.changePageTitle(args.customStateDescription, args);
     }
 
     if (this.bga.gameui.isCurrentPlayerActive()) {
@@ -83,7 +83,7 @@ export class StateProcessor {
     }
   }
 
-  changePageTitle = function (this: StateProcessor, customStateDescription: StateDescription) {
+  changePageTitle = function (this: StateProcessor, customStateDescription: StateDescription, stateArgs?: GenericArguments) {
     let currentState = this.bga.gameui.gamedatas.gamestate;
     if (currentState.private_state) {
       currentState = this.bga.gameui.gamedatas.gamestate.private_state;
@@ -97,7 +97,8 @@ export class StateProcessor {
       currentState.description = customStateDescription.description;
     }
 
-    this.bga.statusBar.setTitle(isCurrentPlayerActive() ? currentState.descriptionmyturn : currentState.description);
+    // The title's ${...} placeholders (e.g. ${sourceName}) come from the state's own args
+    this.bga.statusBar.setTitle(isCurrentPlayerActive() ? currentState.descriptionmyturn : currentState.description, stateArgs);
   };
 
   openAnytimeActions(this: StateProcessor, anytimeActions: AnytimeAction[]) {

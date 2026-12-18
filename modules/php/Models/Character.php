@@ -196,6 +196,7 @@ class Character extends \Bga\Games\trickerionlegendsofillusion\Framework\Db\DB_M
     if (
       in_array($this->getLocation(), [
         Characters::LOCATION_SUPPLY,
+        Characters::LOCATION_INCOMING,
         Characters::LOCATION_IDLE_APPRENTICE_1,
         Characters::LOCATION_IDLE_APPRENTICE_2,
         Characters::LOCATION_IDLE_APPRENTICE_3,

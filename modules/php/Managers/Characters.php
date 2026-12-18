@@ -34,7 +34,7 @@ class Characters extends CachedPieces
       'hiredSpecialists' => Players::getAll()->map(function ($player) {
         return self::getFiltered($player->id)
           ->if('specialist')
-          ->whereNot('location', self::LOCATION_SUPPLY)
+          ->whereNot('location', [self::LOCATION_SUPPLY, self::LOCATION_INCOMING])
           ->map(fn($character) => $character->getType())
           ->toArray();
       }),

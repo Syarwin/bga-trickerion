@@ -13,6 +13,9 @@ export class CharacterNotifications {
     const isSpecialist = ['engineer', 'manager', 'assistant'].includes(character.type);
     const gamedatas = bga.gameui.gamedatas as TrickerionGamedatas;
 
+    // Hired at Downtown: waits at the Inn, joins the team (and gets its extension) when characters return
+    if (character.location === 'incoming') return;
+
     // 1. If specialist, update the board to show the new workshop section
     if (isSpecialist) {
       const player = gamedatas.players[playerId];
@@ -91,6 +94,16 @@ export class CharacterNotifications {
       $(`meeple-${character.type}-${character.id}`)?.remove();
       if (character.location === 'supply' || character.location === 'incoming') continue;
       meeples.addMeeple(character);
+
+      // A specialist hired this turn only now gets its Board Extension
+      if (['engineer', 'manager', 'assistant'].includes(character.type)) {
+        const hired = gamedatas.characters.hiredSpecialists[character.playerId] ?? [];
+        if (!hired.includes(character.type)) {
+          hired.push(character.type);
+          gamedatas.characters.hiredSpecialists[character.playerId] = hired;
+          board.updateHiredSpecialists(gamedatas.players[character.playerId], hired);
+        }
+      }
     }
   }
 
