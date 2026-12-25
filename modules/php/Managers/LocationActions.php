@@ -259,6 +259,7 @@ class LocationActions
             'categories' => [],
             'useDice' => true,
             'canTakeFavoriteCategory' => true,
+            'canPayForThreshold' => true,
           ],
           'actionPoints' => 3,
           'singleUse' => false,

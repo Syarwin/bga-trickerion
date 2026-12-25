@@ -222,7 +222,7 @@ final class Rules
             $trick = Tricks::get($trickId);
             if (!isset($before['tricks'][$trickId]) || (int) $before['tricks'][$trickId]['player_id'] !== $pId) {
                 // L1 (RB Setup step 1 "leave all Level 3 Tricks in the box", Learn Trick): no Level 3 without the
-                // Dark Alley; a Trick above your Fame costs the difference in Coins (C4: not offered yet)
+                // Dark Alley; a Trick above your Fame costs the difference in Coins
                 if ($trick->getLevel() === 3) {
                     $failures[] = "L1: player {$pId} learned Level 3 trick {$trickId} without the Dark Alley";
                 }

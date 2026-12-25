@@ -1,7 +1,8 @@
 import { State } from '../framework/State.js';
-import { clearPossible } from '../framework/utils.js';
+import { confirmationDialog } from '../framework/utils.js';
 import { onClick } from '../framework/event.js';
 import { staticData } from '../staticData.js';
+import { formatIcon, translate } from '../format.js';
 import { cards } from '../Cards.js';
 
 export class LearnTrick extends State {
@@ -15,7 +16,28 @@ export class LearnTrick extends State {
       .forEach((el) => {
         const trickId = parseInt((el as HTMLElement).dataset.id);
         if (selectableTrickIds.has(trickId)) {
-          this.actionOnClick(el, 'actLearnTrick', { trickId });
+          const learn = () => this.bga.actions.performAction('actLearnTrick', { trickId });
+          const cost = args.trickCosts[trickId];
+
+          onClick(el, async () => {
+            if (!cost) {
+              learn();
+              return;
+            }
+
+            // Not enough Fame: the difference is paid in Coins. The decks would cover the dialog
+            await cards._deckModal.hide();
+            confirmationDialog(
+              translate(_('You do not have enough Fame for this trick. Pay ${cost}${coin} to learn it?'), {
+                cost,
+                coin: formatIcon('coin'),
+              }),
+              (confirmed) => {
+                if (confirmed) learn();
+                else cards._deckModal.show();
+              }
+            );
+          });
         } else {
           el.classList.add('unselectable');
         }

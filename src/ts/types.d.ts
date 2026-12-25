@@ -382,6 +382,7 @@ interface HireCharacterArgs extends GenericArguments {
 
 interface LearnTrickArgs extends GenericArguments {
   availableTricks: Trick[];
+  trickCosts: Record<number, number>;
   sourceName: string;
 }
 

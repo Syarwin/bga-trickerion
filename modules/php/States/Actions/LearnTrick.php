@@ -17,6 +17,7 @@ use Bga\Games\trickerionlegendsofillusion\Framework\Db\Log;
 use Bga\Games\trickerionlegendsofillusion\Framework\Engine\Engine;
 use Bga\Games\trickerionlegendsofillusion\Managers\Dice;
 use Bga\Games\trickerionlegendsofillusion\Models\Character;
+use Bga\Games\trickerionlegendsofillusion\Models\Player;
 use Bga\Games\trickerionlegendsofillusion\Models\Trick;
 
 class LearnTrick extends ActionStateWithRevert
@@ -81,6 +82,12 @@ class LearnTrick extends ActionStateWithRevert
     return $hasEngineerSlot ? Tricks::LOCATION_ENGINEER_BOARD : null;
   }
 
+  /** Coins to pay for the Fame the player lacks to reach the Trick's Fame Threshold. */
+  private function getThresholdCost(Trick $trick, Player $player): int
+  {
+    return max(0, $trick->getThreshold() - $player->getScore());
+  }
+
   public function getActionArgs(int $activePlayerId): array
   {
     $player = Players::get($activePlayerId);
@@ -111,10 +118,18 @@ class LearnTrick extends ActionStateWithRevert
 
     $availableTricks = $availableTricks->where('category', $availableCategories);
 
-    $availableTricks = $availableTricks->filter(fn($trick) => $trick->getThreshold() <= $player->getScore());
+    // Matching Fame Thresholds: the missing Fame can be paid in Coins, but not during setup
+    $maxCost = $this->getNodeArgs('canPayForThreshold', false) ? $player->getCoins() : 0;
+    $availableTricks = $availableTricks->filter(fn($trick) => $this->getThresholdCost($trick, $player) <= $maxCost);
+
+    $trickCosts = [];
+    foreach ($availableTricks as $trick) {
+      $trickCosts[$trick->getId()] = $this->getThresholdCost($trick, $player);
+    }
 
     $args = [
       'availableTricks' => $availableTricks->toArray(),
+      'trickCosts' => $trickCosts,
       'sourceName' => $this->getNodeArgs('sourceName'),
     ];
     return $args;
@@ -139,6 +154,12 @@ class LearnTrick extends ActionStateWithRevert
     $location = $this->getTargetLocation($activePlayerId);
     if (is_null($location)) {
       throw new UserException(clienttranslate('You have no empty Trick slot.'));
+    }
+
+    $player = Players::get($activePlayerId);
+    $cost = $this->getThresholdCost($trick, $player);
+    if ($cost > 0) {
+      $player->payCoins($cost, clienttranslate('${player_name} pays ${abs_coins}${coin} to match the Fame Threshold'));
     }
 
     $trick->learnTrick($activePlayerId, $location);
