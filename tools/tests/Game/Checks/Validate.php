@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace BgaTools\Tests\Game\Checks;
 
 use Bga\Games\trickerionlegendsofillusion\Managers\Globals;
+use Bga\Games\trickerionlegendsofillusion\Managers\Performances;
 use Bga\Games\trickerionlegendsofillusion\Managers\Tricks;
 use BgaTools\Harness\Db;
 
@@ -24,6 +25,7 @@ use BgaTools\Harness\Db;
  * - **C** characters.
  * - **A** assignment cards.
  * - **G** the game's turn: G1 turn number, G2 Performance cards out.
+ * - **MR** the Market Row, and **AP** the Action Points left.
  * - **TH** the Theater's weekdays, and T10 (Level 3 Tricks) with it.
  *
  * What a move did (payments, scores, orders) is checked by {@see Rules}.
@@ -52,6 +54,7 @@ final class Validate
             ...self::assignments($players),
             ...self::turn($stateId, count($players)),
             ...self::theater($players),
+            ...self::market(),
         ];
     }
 
@@ -206,6 +209,13 @@ final class Validate
                     // T7 (code, Performance::canAddTrick): one marker per player and symbol on a card
                     $key = "{$perf}/{$m['player_id']}/{$m['trick_marker_suit']}";
                     $perCard[$key] = ($perCard[$key] ?? 0) + 1;
+                    // T12 (RB "Rules of Trick marker placement"): the corner with the Trick's category is in a Link circle
+                    $category = Tricks::get((int) $m['trick_id'])->getCategory();
+                    $circles  = array_filter(['up', 'right', 'down', 'left'], fn(string $d) => Links::corner($m['trick_marker_top_trick_category'], $d) === $category
+                        && Links::hasCircle(Performances::get($perf)->getSlots(), $m['performance_slot_id'], $d));
+                    if ($circles === []) {
+                        $failures[] = "T12: scheduled marker {$id} in slot {$slot} has {$m['trick_marker_top_trick_category']} on top: its {$category} corner is in no Link circle";
+                    }
                     break;
                 default:
                     // T8 (code): a marker is available, prepared or scheduled
@@ -375,6 +385,32 @@ final class Validate
                     $failures[] = "T10: Level 3 trick {$id} is out of the box without the Dark Alley";
                 }
             }
+        }
+
+        return $failures;
+    }
+
+    /** @return list<string> */
+    private static function market(): array
+    {
+        $failures = [];
+        ['buyArea' => $buy, 'orderArea' => $orders, 'quickOrder' => $quick] = Globals::getMarketRow();
+        // MR1 (RB Market Row, code): 4 different Components on sale; Orders in 4 slots, each type once and none that is
+        // on sale; the Quick Order slot holds one that the Buy area does not
+        ksort($buy);
+        if (array_keys($buy) !== [0, 1, 2, 3] || count(array_unique($buy)) !== 4) {
+            $failures[] = 'MR1: the Buy area is ' . json_encode($buy);
+        }
+        if (array_diff(array_keys($orders), [0, 1, 2, 3]) !== [] || count(array_unique($orders)) !== count($orders) || array_intersect($orders, $buy) !== []) {
+            $failures[] = 'MR1: the Order area is ' . json_encode($orders) . ', with on sale ' . json_encode($buy);
+        }
+        if ($quick !== null && in_array($quick, $buy, true)) {
+            $failures[] = "MR1: {$quick} is on the Quick Order slot and in the Buy area";
+        }
+        // AP1 (RB "The Action Point system"): a Character never spends more than it has
+        $points = (int) (Globals::getLocationActions()['remainingActionPoints'] ?? 0);
+        if ($points < 0) {
+            $failures[] = "AP1: {$points} Action Points left";
         }
 
         return $failures;

@@ -21,7 +21,10 @@ use PHPUnit\Framework\TestCase;
  * count and table variant, one game per seed. After every request:
  * - no exception;
  * - the request sent a notification or changed state;
- * - a page load (`getAllDatas()` and the state's args) writes nothing;
+ * - a page load (`getAllDatas()` and the state's args) writes nothing, and
+ *   neither it nor a notification shows hidden cards ({@see Checks\Payloads});
+ * - the table is sound, and the move did what the rules say ({@see Checks\Validate},
+ *   {@see Checks\Rules}); an Undo restores the table ({@see Checks\Undo});
  * - someone is active, and the table never rests in a GAME state;
  * and the game ends within {@see MAX_MOVES}. Each game logs the turn it
  * reached (`composer bot-report`).
@@ -149,7 +152,7 @@ final class RandomPlayTest extends TestCase
         DbState::forgetSchema();
         // The harness and its hooks, which hold this test, are a cycle only gc frees
         $this->h->release();
-        unset($this->h);
+        unset($this->h, $this->rules, $this->undo, $this->payloads);
         gc_collect_cycles();
     }
 
@@ -284,6 +287,7 @@ final class RandomPlayTest extends TestCase
         [$stateId, $args, $datas, $writes] = $this->loadPageAndWrites($playerId);
         $this->lastArgs = $args;
         $this->assertSame([], $writes, "a page load for player {$playerId} wrote to the database");
+        $this->assertSame([], $this->payloads->page($datas, $args, $playerId), "Payloads of the page of player {$playerId}");
 
         if ($this->replay !== null) {
             [$rPlayer, $rState, $rAction, $rArgs] = $this->replay[count($this->moves)];
@@ -295,7 +299,7 @@ final class RandomPlayTest extends TestCase
         $line = sprintf('%d [%d] %s %s', $move['player'], $stateId, $move['action'], json_encode($move['args']));
         $this->moves[] = $line;
 
-        $notifs = $this->h->act($move['player'], $move['action'], $move['args']);
+        $notifs = $this->act($move['player'], $move['action'], $move['args']);
         $this->assertTrue($notifs !== [] || $this->h->transitions() !== [], "{$line}: no notification and no state change");
 
         [$type, $active] = $this->h->read(fn(Table $game) => $this->h->stateId() === self::END_GAME
