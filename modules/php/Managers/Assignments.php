@@ -42,12 +42,6 @@ class Assignments extends CachedPieces
         self::LOCATION_MARKET_ROW_DECK => self::countInLocation(self::LOCATION_MARKET_ROW_DECK),
         self::LOCATION_THEATER_DECK => self::countInLocation(self::LOCATION_THEATER_DECK),
       ],
-      'discards' => [
-        self::LOCATION_DOWNTOWN_DISCARD => self::getInLocationOrdered(self::LOCATION_DOWNTOWN_DISCARD)->toArray(),
-        self::LOCATION_WORKSHOP_DISCARD => self::getInLocationOrdered(self::LOCATION_WORKSHOP_DISCARD)->toArray(),
-        self::LOCATION_MARKET_ROW_DISCARD => self::getInLocationOrdered(self::LOCATION_MARKET_ROW_DISCARD)->toArray(),
-        self::LOCATION_THEATER_DISCARD => self::getInLocationOrdered(self::LOCATION_THEATER_DISCARD)->toArray(),
-      ],
       'assigned' => [
         'my' => self::getFiltered($playerId, self::LOCATION_ASSIGNED_ANY)->toArray(),
         'other' => Players::getOpponents($playerId)->map(function ($opponent) {
@@ -169,16 +163,6 @@ class Assignments extends CachedPieces
     ][$boardLocation];
   }
 
-  public static function getSpecialAssignmentDiscardLocation(string $boardLocation)
-  {
-    return [
-      Assignment::BOARD_LOCATION_THEATER => self::LOCATION_THEATER_DISCARD,
-      Assignment::BOARD_LOCATION_DOWNTOWN => self::LOCATION_DOWNTOWN_DISCARD,
-      Assignment::BOARD_LOCATION_WORKSHOP => self::LOCATION_WORKSHOP_DISCARD,
-      Assignment::BOARD_LOCATION_MARKET_ROW => self::LOCATION_MARKET_ROW_DISCARD,
-    ][$boardLocation];
-  }
-
   private static function getPermanentAssignmentInitialCopies(string $boardLocation)
   {
     if (!Globals::isDarkAlley()) {
@@ -261,16 +245,13 @@ class Assignments extends CachedPieces
     );
 
     $faceupSpecialAssignments = $specialAssignments->where('location', self::LOCATION_ASSIGNED_FACEUP);
-    $faceupSpecialAssignments
-      ->update('location', function ($assignment) {
-        return self::getSpecialAssignmentDiscardLocation($assignment->getBoardLocation());
-      })
-      ->update('state', 0)
-      ->update('playerId', null);
+    $faceupSpecialAssignments->update('playerId', null)->forEach(function (Assignment $assignment) {
+      self::insertAtBottom($assignment->getId(), self::getSpecialAssignmentInitialLocation($assignment->getBoardLocation()));
+    });
 
     Game::get()->bga->notify->all(
       'assignmentsDiscarded',
-      clienttranslate('All faceup special assignment cards are discarded'),
+      clienttranslate('All faceup special assignment cards are placed at the bottom of their decks'),
       [],
     );
   }
@@ -290,10 +271,6 @@ class Assignments extends CachedPieces
   const LOCATION_DOWNTOWN_DECK = 'downtown_deck';
   const LOCATION_WORKSHOP_DECK = 'workshop_deck';
   const LOCATION_MARKET_ROW_DECK = 'market_row_deck';
-  const LOCATION_THEATER_DISCARD = 'theater_discard';
-  const LOCATION_DOWNTOWN_DISCARD = 'downtown_discard';
-  const LOCATION_WORKSHOP_DISCARD = 'workshop_discard';
-  const LOCATION_MARKET_ROW_DISCARD = 'market_row_discard';
   const LOCATION_ASSIGNED_FACEUP = 'assigned-faceup';
   const LOCATION_ASSIGNED_FACEDOWN = 'assigned-facedown';
   const LOCATION_ASSIGNED_IDLE = 'assigned-idle'; // only in reveal-as-you-play mode: unrevealed card of an idle Character

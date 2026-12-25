@@ -83,7 +83,7 @@ export class AssignmentNotifications {
   }
 
   async notif_assignmentsDiscarded(_args: AssignmentDiscardedArgs) {
-    // Faceup special assignments go to the discard pile. Clear slots.
+    // Faceup special assignments go to the bottom of their decks. Clear slots.
   }
 
   async assignmentsDrawn(_args: AssignmentsDrawnArgs) {}

@@ -36,12 +36,6 @@ interface TrickerionGamedatas extends ExtendedGamedatas<TrickerionPlayer> {
       workshop_deck: number;
       market_row_deck: number;
     };
-    discards: {
-      theater_discard: Assignment[];
-      downtown_discard: Assignment[];
-      workshop_discard: Assignment[];
-      market_row_discard: Assignment[];
-    };
     assigned: {
       my: Assignment[];
       other: {
@@ -202,10 +196,6 @@ type AssignmentLocation =
   | 'downtown_deck'
   | 'workshop_deck'
   | 'market_row_deck'
-  | 'theater_discard'
-  | 'downtown_discard'
-  | 'workshop_discard'
-  | 'market_row_discard'
   | 'assigned-faceup'
   | 'assigned-facedown'
   | 'assigned-idle'
