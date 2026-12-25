@@ -89,7 +89,7 @@ final class RandomPlayer
     {
         return match ($stateId) {
             S::ST_CHOOSE_MAGICIAN         => $this->one('actChooseMagician', 'magicianId', array_column($args['availableMagicians'], 'id'), $args),
-            S::ST_PICK_COMPONENTS         => $this->pickComponents($playerId, $args, $datas),
+            S::ST_PICK_COMPONENTS         => $this->pickComponents($args),
             S::ST_LEARN_TRICK             => $this->one('actLearnTrick', 'trickId', array_column($args['availableTricks'], 'id'), $args),
             S::ST_HIRE_CHARACTER          => $this->one('actHireCharacter', 'characterType', $args['availableCharacterTypes'], $args),
             S::ST_PREPARE_TRICK           => $this->one('actPrepareTrick', 'trickId', array_column($args['availableTricks'], 'id'), $args),
@@ -139,13 +139,9 @@ final class RandomPlayer
     }
 
     /** A component within the budget; Done once something is picked (the client shows it then), sometimes or when nothing fits. */
-    private function pickComponents(int $playerId, array $args, array $datas): array
+    private function pickComponents(array $args): array
     {
-        // TEMPORARY (doc/bugs.md B9, setup path): a type the player already has a pile of joins that
-        // pile, whichever board it was picked for, and nothing checks the limit of 3. Not picked until
-        // B9 is fixed; then use $args['availableComponents'] again
-        $held      = array_column(array_filter($datas['components']['player'][$playerId] ?? [], fn(array $c) => (int) $c['count'] > 0), 'type');
-        $available = array_values(array_diff($args['availableComponents'], $held));
+        $available = $args['availableComponents'];
         $canStop   = $args['remainingValue'] < $args['totalValue'];
         if ($available === [] || ($canStop && $this->chance(0.2))) {
             return $canStop ? ['action' => 'actDone', 'args' => []] : $this->skipOrDeadEnd('Pick components with nothing affordable', $args);
@@ -251,13 +247,10 @@ final class RandomPlayer
     /** A component to the manager board; one there replaced once both slots are taken. */
     private function moveComponents(array $args): array
     {
-        // TEMPORARY (doc/bugs.md B9): the game offers a pile of 3, which becomes 4 on the Manager's
-        // board (Validate K3). Not moved until B9 is fixed; then use $args['availableComponents'] again
-        $piles = array_values(array_filter($args['availableComponents'], fn(array $c) => (int) $c['count'] <= 2));
-        if ($piles === []) {
+        if ($args['availableComponents'] === []) {
             return $this->skipOrDeadEnd('Move components with none to move', $args);
         }
-        $move = ['componentId' => $this->pick($piles)['id']];
+        $move = ['componentId' => $this->pick($args['availableComponents'])['id']];
         if (count($args['usedSlots']) >= 2) {
             $move['toReplaceComponentId'] = $this->pick($args['usedSlots'])['id'];
         }

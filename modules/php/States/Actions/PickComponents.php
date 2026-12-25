@@ -52,10 +52,18 @@ class PickComponents extends ActionStateWithRevert
 
     $totalValue = $this->getNodeArgs('totalValue', 2);
     $location = $this->getNodeArgs('location', Components::LOCATION_PLAYER_BOARD);
+    // Components of the same type share one pile: no pick of a type that is already on the other board
+    $typesOnOtherBoard = Components::getFiltered($activePlayerId)
+      ->whereNot('count', 0)
+      ->whereNot('location', $location)
+      ->map(fn($component) => $component->getType())
+      ->toArray();
+    $pickableTypes = array_values(array_diff(Components::getAllComponents(), $typesOnOtherBoard));
+
     $args = [
       'totalValue' => $totalValue,
       'remainingValue' => $totalValue - $totalPickedValue,
-      'availableComponents' => Components::getAffordableComponents($totalValue - $totalPickedValue),
+      'availableComponents' => Components::getAffordableComponents($totalValue - $totalPickedValue, $pickableTypes),
       'location' => Components::getLocationName($location),
       'i18n' => ['location'],
     ];
@@ -76,7 +84,7 @@ class PickComponents extends ActionStateWithRevert
     $availableComponents = $this->getActionArgs($activePlayerId)['availableComponents'];
 
     if (!in_array($component, $availableComponents, true)) {
-      throw new UserException(clienttranslate('You cannot pick this component because it exceeds the remaining value.'));
+      throw new UserException(clienttranslate('You cannot pick this component'));
     }
 
     $pickingComponents[] = $component;

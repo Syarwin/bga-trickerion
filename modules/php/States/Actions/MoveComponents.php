@@ -33,11 +33,17 @@ class MoveComponents extends ActionStateWithRevert
     return clienttranslate('Move components');
   }
 
+  public function isDoable(int $playerId): bool
+  {
+    return !empty($this->getActionArgs($playerId)['availableComponents']);
+  }
+
   public function getActionArgs(int $activePlayerId): array
   {
     $args = [
+      // The manager board's bonus component counts towards the limit of 3, so a pile of 3 cannot go there
       'availableComponents' => Components::getFiltered($activePlayerId, Components::LOCATION_PLAYER_BOARD)
-        ->whereNot('count', 0)
+        ->whereNot('count', [0, 3])
         ->toArray(),
       'usedSlots' => Components::getFiltered($activePlayerId, Components::LOCATION_MANAGER_BOARD)->toArray(),
     ];
