@@ -1,0 +1,26 @@
+{
+  "name": "trickerion",
+  "title": "Trickerion",
+  "requires": { "php": ">=8.4", "extensions": ["mysqli", "mbstring"], "mysql": "8.4" },
+  "bundle": { "exclude": ["img/", "doc/", "src/", "fonts/", "misc/", ".idea/", "tools/bot-runs/", "tools/bga-client/", "node_modules/"] },
+  "bot": {
+    "list": ["php", "tools/botfarm-kit/bin/botfarm-kit", "list", "--test", "BgaTools\\Tests\\Game\\RandomPlayTest", "--provider", "games", "--seed-arg", "2"],
+    "worker": ["php", "-d", "pcov.enabled=0", "vendor/bin/phpunit", "-c", "tools/tests/phpunit.xml", "--group", "bot", "--filter", "RandomPlayTest", "--do-not-cache-result", "--no-progress"],
+    "batch_size": 10,
+    "job_timeout_s": 1800,
+    "worker_budget_mb": 300,
+    "schema_prefix": "bga_harness_tr_bot",
+    "env": { "HARNESS_TRACE": "0", "XDEBUG_MODE": "off" },
+    "env_allowed": ["BOT_FULL_DIFF", "HARNESS_SNAPSHOTS", "HARNESS_KEEP_DB"]
+  },
+  "results": {
+    "export_dir": "tools/bot-runs",
+    "tally": ["round", "end"],
+    "splits": {
+      "Beginner": "variant == \"beginner\"",
+      "Standard": "variant == \"standard\""
+    },
+    "import": { "name": "{players}p {variant}, seed {seed}", "data": ["players", "variant", "seed"] }
+  },
+  "replay": "BOT_SEEDS={seed} {env} composer bot-farm -- --only '{name}'"
+}

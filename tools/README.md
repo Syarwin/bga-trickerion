@@ -94,3 +94,18 @@ composer bot` leaves it playing there (the clone is `~/bga-trickerion`, its own 
 alias, so it can share the machine with the other projects), `composer bot-remote sync` brings
 the games back, `composer bot-remote stop` stops it. PhpStorm run configurations: Bot (local),
 Bot (remote) [detached], Bot sync/stop/coverage (remote), ParaTest.
+
+**Pavel's botfarm** (optional: everything above works without it). `composer bot-farm` plays the
+same games on Pavel's computers instead, and needs `bga-botfarm` next to this repository:
+
+```bash
+BOT_SEEDS=new:100 composer bot-farm                       # 100 seeds the farm has never played
+composer bot-farm -- --only '3p beginner,'                # extra arguments go to `farm run`
+```
+
+The farm writes its games into the same `tools/bot-runs/`, a failure with the same file, so
+`composer bot-report`, `composer bot-replay` and `tools/replay-failures.sh` work on them too.
+`farm failures trickerion` groups the failures, and `farm cluster replay <id>` plays a group again
+there. The farm doesn't know the games of `composer bot` until `farm import trickerion`.
+`botfarm.json` describes this game to the farm. `tools/botfarm-kit/` is a copy of the farm's kit: the
+bot needs it, with or without the farm, so don't remove it, and don't change it here.

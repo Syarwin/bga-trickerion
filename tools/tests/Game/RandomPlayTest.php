@@ -10,11 +10,18 @@ use Bga\Games\trickerionlegendsofillusion\Managers\Globals;
 use BgaTools\Harness\Db;
 use BgaTools\Harness\DbState;
 use BgaTools\Harness\Harness;
+use Botfarm\Kit\FailureReport;
+use Botfarm\Kit\FarmCases;
+use Botfarm\Kit\FarmResults;
+use Botfarm\Kit\MemoryHygiene;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
+
+// Not through Composer: nobody has to run `composer install` again for it
+require_once dirname(__DIR__, 2) . '/botfarm-kit/autoload.php';
 
 /**
  * Whole games of random legal moves ({@see RandomPlayer}), at every player
@@ -34,10 +41,14 @@ use PHPUnit\Framework\TestCase;
  * `composer bot` only). Every game goes into the bot's log, a failure
  * with a file of its own ({@see BotRuns}); a seed replays the same game on
  * the same code.
+ *
+ * Also played by Pavel's botfarm (`composer bot-farm`), which hands each
+ * worker its games and takes their results through `tools/botfarm-kit/`.
  */
 #[Group('bot')]
 final class RandomPlayTest extends TestCase
 {
+    use FarmCases;
     use PlaysTheGame;
 
     private const PLAYER_IDS = [2001, 2002, 2003, 2004];
@@ -62,9 +73,6 @@ final class RandomPlayTest extends TestCase
     /** Every this many moves, the page-load check copies the undo log in full ({@see loadPageAndWrites()}). */
     private const FULL_LOG_CHECK_EVERY = 50;
 
-    /** Cycles are collected every this many moves, not left to PHP (Nemesis: a worker's memory grew to 250 MB a game). */
-    private const GC_EVERY = 25;
-
     /** Moves printed with a failure, the last ones; its file has them all. */
     private const MOVES_SHOWN = 20;
 
@@ -82,8 +90,18 @@ final class RandomPlayTest extends TestCase
     /** @var list<array{int, int, string, array}>|null the moves of a replayed failure: player, state, action, args */
     private ?array $replay = null;
 
+    /** When the game started, by `hrtime()`: the farm is told how long it took. */
+    private int $startedAt = 0;
+
     /** @return iterable<string, array{int, string, int}> */
     public static function games(): iterable
+    {
+        // On the farm, the batch this worker was handed; otherwise BOT_REPLAY's game or every seed of BOT_SEEDS
+        return self::farmCases(fn() => self::gamesFromSeeds());
+    }
+
+    /** @return iterable<string, array{int, string, int}> */
+    private static function gamesFromSeeds(): iterable
     {
         if (($file = getenv('BOT_REPLAY')) !== false && $file !== '') {
             [$count, $variant, $seed] = self::parseReplay($file)[0];
@@ -139,6 +157,8 @@ final class RandomPlayTest extends TestCase
 
     protected function setUp(): void
     {
+        MemoryHygiene::startGame();
+        $this->startedAt    = hrtime(true);
         $this->h            = $this->harness();
         $this->h->traceKept = self::REQUESTS_TRACED;
         // A long game's notifications run to tens of MB; every game here is set up once
@@ -179,9 +199,8 @@ final class RandomPlayTest extends TestCase
                     return;
                 }
                 $this->playOneMove($bot, $players);
-                if (count($this->moves) % self::GC_EVERY === 0) {
-                    gc_collect_cycles();
-                }
+                // Cycles are collected every few moves, not left to PHP (why: MemoryHygiene::GC_EVERY)
+                MemoryHygiene::afterMove(count($this->moves));
             }
         } catch (\Throwable $e) {
             $failure = sprintf(
@@ -201,7 +220,7 @@ final class RandomPlayTest extends TestCase
                 // The table failing a check is the bug; a move it refuses is a replay that no longer fits
                 $this->fail(($e instanceof AssertionFailedError ? 'REPLAY: the failure is still there, at move ' : 'REPLAY DIVERGED: a recorded move was refused, at move ') . count($this->moves) . ": {$failure}");
             }
-            $file = $this->record($variant, $count, $seed, $this->failureReport($failure, $variant, $count, $seed));
+            $file = $this->record($variant, $count, $seed, $this->failureReport($failure, $variant, $count, $seed), $e);
             $this->fail(sprintf(
                 "%s\n\nlast moves:\n%s\n\nDetails: %s",
                 $failure,
@@ -214,12 +233,60 @@ final class RandomPlayTest extends TestCase
         }
     }
 
-    /** The game into the bot's log ({@see BotRuns::record()}). */
-    private function record(string $variant, int $count, int $seed, ?string $failure): ?string
+    /**
+     * The game into the bot's log ({@see BotRuns::record()}), or to the farm,
+     * whose server writes the line and the failure's file.
+     *
+     * @return ?string the failure's file
+     */
+    private function record(string $variant, int $count, int $seed, ?string $failure, ?\Throwable $thrown = null): ?string
     {
         [$turn, $end] = $this->reached();
+        $game = [$variant, $count, $seed, count($this->moves), $turn, $end, null, false, null, $failure];
+        if (!FarmResults::enabled()) {
+            return BotRuns::record(...$game);
+        }
+        $entry = BotRuns::entry(...$game);
+        FarmResults::record(
+            FarmResults::jobFor((string) $this->dataName()) ?? throw new \LogicException("BOTFARM_JOBS has no job named \"{$this->dataName()}\""),
+            $entry['result'],
+            $entry,
+            $thrown === null ? null : $this->structuredFailure($thrown, (string) $failure),
+            MemoryHygiene::peakMb(),
+            (int) round((hrtime(true) - $this->startedAt) / 1e6),
+        );
 
-        return BotRuns::record($variant, $count, $seed, count($this->moves), $turn, $end, null, false, null, $failure);
+        return $entry['file'];
+    }
+
+    /**
+     * What the farm groups failures by: the message's first line, and the id
+     * of the broken rule (`T2`). What {@see PlaysTheGame::harness()}'s checks
+     * found is in the diff, which an assertion keeps outside its message.
+     *
+     * @return array<string, mixed>
+     */
+    private function structuredFailure(\Throwable $e, string $text): array
+    {
+        $seen = $e instanceof ExpectationFailedException
+            ? new ExpectationFailedException($e->getMessage() . "\n" . $e->getComparisonFailure()?->getDiff(), null, $e)
+            : $e;
+
+        return FailureReport::fromThrowable($seen, [
+            'kind' => match (true) {
+                str_starts_with($e->getMessage(), 'the game never ends') => 'stuck',
+                str_starts_with($e->getMessage(), 'Payloads ')           => 'payload',
+                str_starts_with($e->getMessage(), 'Validate/')           => 'validate',
+                $e instanceof AssertionFailedError                       => 'assertion',
+                default                                                  => 'exception',
+            },
+            'moves'         => $this->moves,
+            'args'          => $this->lastArgs,
+            'trace'         => $this->h->recentTrace(),
+            'text'          => $text,
+            // A line of the diff: `+    0 => 'T2: player 2001 has …'`
+            'check_pattern' => "/^\\+\\s+\\d+ => '([A-Z]+\\d+): /m",
+        ]);
     }
 
     /**

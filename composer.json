@@ -20,6 +20,7 @@
         "bot-report": "@php tools/bot.php --report",
         "bot-replay": "@php tools/bot-replay.php",
         "bot-coverage": ["Composer\\Config::disableProcessTimeout", "@php tools/bot.php --coverage"],
-        "bot-remote": "@php tools/bot.php --remote"
+        "bot-remote": "@php tools/bot.php --remote",
+        "bot-farm": "@php tools/bot.php --farm"
     }
 }

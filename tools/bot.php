@@ -17,6 +17,7 @@ declare(strict_types=1);
  *   BOT_DETACH=1 BOT_FORCE_REMOTE=1 composer bot   leave it playing there
  *   BOT_FORCE_REMOTE=1 composer bot-coverage       coverage there, its report brought back
  *   composer bot-remote sync                bring back the games played there, and their coverage
+ *   BOT_SEEDS=new:20 composer bot-farm      play on Pavel's botfarm instead (tools/README.md)
  *
  * Picks `new:N` seeds once, before ParaTest starts: each worker builds the
  * test list again, and the log grows during the run. Names the run
@@ -49,6 +50,9 @@ if (($args[0] ?? null) === '--remote' && ($args[1] ?? null) === 'sync') {
         report($games);
     }
     exit(0);
+}
+if (($args[0] ?? null) === '--farm') {
+    exit(farm($root, array_slice($args, 1)));
 }
 if (($args[0] ?? null) === '--remote') {
     exit(BotRemote::command(array_slice($args, 1)));
@@ -101,7 +105,7 @@ printf(
 );
 // A new worker every 20 games, unless asked otherwise: a worker's memory only grows (PHP keeps
 // what a long game took), and 16 of them fill the bot laptop's 8 GB in a night. Some seconds
-// lost per worker every ~2 hours there; see also RandomPlayTest::GC_EVERY
+// lost per worker every ~2 hours there; see also MemoryHygiene::GC_EVERY
 if (preg_grep('/^(-m|--max-batch-size)(=|$)/', $args) === []) {
     $args = ['--max-batch-size=20', ...$args];
 }
@@ -122,6 +126,33 @@ if ($coverage) {
         : sprintf("\nCoverage: %s/html/index.html\n%d classes never ran: %s/never-run.txt\n", BotCoverage::dir($run), count($neverRun), BotCoverage::dir($run));
 }
 exit($status);
+
+/**
+ * Starts a run on the farm (`farm run`): the working tree as it is now, the
+ * seeds of `BOT_SEEDS`, and those variables botfarm.json's `env_allowed`
+ * names that are set here. Only for who has bga-botfarm next to this repository.
+ *
+ * @param list<string> $args for `farm run`
+ */
+function farm(string $root, array $args): int
+{
+    $farm = dirname($root) . '/bga-botfarm/bin/farm';
+    if (!is_file($farm)) {
+        fwrite(STDERR, "No farm at {$farm}: play here with `composer bot`\n");
+
+        return 1;
+    }
+    $manifest = json_decode((string) file_get_contents($root . '/botfarm.json'), true, flags: JSON_THROW_ON_ERROR);
+    $command  = [PHP_BINARY, $farm, 'run', $manifest['name'], '--seeds', getenv('BOT_SEEDS') ?: '1'];
+    foreach ($manifest['bot']['env_allowed'] as $name) {
+        if ((string) getenv($name) !== '') {
+            array_push($command, '--env', "{$name}=" . getenv($name));
+        }
+    }
+    passthru(implode(' ', array_map('escapeshellarg', [...$command, ...$args])), $status);
+
+    return $status;
+}
 
 /**
  * Per code, newest first: games, seeds, the turns reached (logged as

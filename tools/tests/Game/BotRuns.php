@@ -41,20 +41,38 @@ final class BotRuns
     }
 
     /**
-     * One game's line in the log. `$round`: the round the game reached;
-     * `$end`: its end reason once it ended ({@see RandomPlayTest::reached()});
-     * each null when the table could not be read. `$stacked`, `$cantLose`,
-     * `$branch`: the bot modes of Robinson Crusoe and Nemesis (stacked decks,
-     * no deaths, branched games), kept in the line so every project's log has
-     * the same shape; Trickerion has none of them yet (null, false, null).
-     * `$failure`: the failure's full text, written to its own file; the log
-     * keeps its first line and the file's path.
+     * One game's line into the log ({@see entry()}), its failure's text into a file of its own.
      *
      * @return ?string the failure's file, from the repository root
      */
     public static function record(string $variant, int $players, int $seed, int $moves, ?int $round, ?string $end, ?array $stacked, bool $cantLose, ?array $branch, ?string $failure): ?string
     {
-        $entry = [
+        $entry = self::entry($variant, $players, $seed, $moves, $round, $end, $stacked, $cantLose, $branch, $failure);
+        if ($failure !== null) {
+            self::writeFailure($entry['file'], $failure);
+        }
+        self::ensureDir(self::dir());
+        file_put_contents(self::dir() . '/runs.jsonl', json_encode($entry, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
+
+        return $entry['file'];
+    }
+
+    /**
+     * What {@see record()} logs, written nowhere (on the farm, its server writes
+     * it: tools/README.md). `$round`: the round the game reached;
+     * `$end`: its end reason once it ended ({@see RandomPlayTest::reached()});
+     * each null when the table could not be read. `$stacked`, `$cantLose`,
+     * `$branch`: the bot modes of Robinson Crusoe and Nemesis (stacked decks,
+     * no deaths, branched games), kept in the line so every project's log has
+     * the same shape; Trickerion has none of them yet (null, false, null).
+     * `$failure`: the failure's full text; the log keeps its first line and
+     * the path of its file.
+     *
+     * @return array<string, mixed>
+     */
+    public static function entry(string $variant, int $players, int $seed, int $moves, ?int $round, ?string $end, ?array $stacked, bool $cantLose, ?array $branch, ?string $failure): array
+    {
+        return [
             'time'     => date('c'),
             'run'      => getenv('BOT_RUN') ?: null,
             // The machine that played it: a remote run's games come back into this log
@@ -71,12 +89,8 @@ final class BotRuns
             'branch'   => $branch,
             'result'   => $failure === null ? 'pass' : 'fail',
             'failure'  => $failure === null ? null : strtok($failure, "\n"),
-            'file'     => $failure === null ? null : self::writeFailure($variant, $players, $seed, $failure),
+            'file'     => $failure === null ? null : self::failureFile($variant, $players, $seed),
         ];
-        self::ensureDir(self::dir());
-        file_put_contents(self::dir() . '/runs.jsonl', json_encode($entry, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
-
-        return $entry['file'];
     }
 
     /**
@@ -154,14 +168,18 @@ final class BotRuns
         return "BOT_SEEDS={$seed} composer bot -- --filter '{$players}p {$variant},'";
     }
 
-    /** @return string the file's path from the repository root */
-    private static function writeFailure(string $variant, int $players, int $seed, string $failure): string
+    /** @return string the failure file's path from the repository root */
+    private static function failureFile(string $variant, int $players, int $seed): string
     {
-        $path = sprintf('tools/bot-runs/failures/%dp-%s-seed%d-%s.txt', $players, $variant, $seed, self::code());
-        self::ensureDir(dirname(__DIR__, 3) . '/' . dirname($path));
-        file_put_contents(dirname(__DIR__, 3) . '/' . $path, $failure);
+        return sprintf('tools/bot-runs/failures/%dp-%s-seed%d-%s.txt', $players, $variant, $seed, self::code());
+    }
 
-        return $path;
+    /** `$path`: from the repository root. */
+    private static function writeFailure(string $path, string $failure): void
+    {
+        $file = dirname(__DIR__, 3) . '/' . $path;
+        self::ensureDir(dirname($file));
+        file_put_contents($file, $failure);
     }
 
     /** Parallel workers may race to create it. */
