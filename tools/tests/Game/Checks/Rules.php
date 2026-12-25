@@ -197,12 +197,13 @@ final class Rules
         $order = array_keys($before['players']);
         usort($order, fn(int $a, int $b) => [$before['players'][$a]['fame'], -$before['players'][$a]['initiative']]
             <=> [$before['players'][$b]['fame'], -$before['players'][$b]['initiative']]);
-        $expected = array_flip($order);
+        $slots = count($order) === 2 ? [1, 3] : range(1, count($order)); // 2 players: slots 1 and 3
+        $expected = array_combine($order, $slots);
         $failures = [];
         foreach ($order as $pId) {
-            if ($after['players'][$pId]['initiative'] !== $expected[$pId] + 1) {
+            if ($after['players'][$pId]['initiative'] !== $expected[$pId]) {
                 $failures[] = 'I1: from Fame/initiative ' . json_encode(array_map(fn(array $p) => [$p['fame'], $p['initiative']], $before['players']))
-                    . ', initiatives should be ' . json_encode(array_map(fn(int $i) => $i + 1, $expected))
+                    . ', initiatives should be ' . json_encode($expected)
                     . ', are ' . json_encode(array_map(fn(array $p) => $p['initiative'], $after['players']));
                 break;
             }
