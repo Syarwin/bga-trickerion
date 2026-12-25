@@ -28,9 +28,7 @@ use BgaTools\Harness\Db;
  *
  * What a move did (payments, scores, orders) is checked by {@see Rules}.
  *
- * Not checked, because they are known as not implemented yet (doc/bugs.md):
- * the number of Tricks a player
- * may hold (B10). Dark Alley tables are not played by the bot yet.
+ * Dark Alley tables are not played by the bot yet.
  *
  * Expect the first bot runs to find bugs in this file as well as in the game
  * (a rule read too strictly, a legitimate mid-flow state): fix the check, say
@@ -156,6 +154,11 @@ final class Validate
             $onEngineer = count(array_filter($mine, fn(array $t) => $t['trick_location'] === 'engineer-board'));
             if ($onEngineer > 1) {
                 $failures[] = "T2: player {$pId} has {$onEngineer} tricks on the engineer board";
+            }
+            // T11 (code, LearnTrick::getTargetLocation): 3 Trick slots on the player's board
+            $onBoard = count(array_filter($mine, fn(array $t) => $t['trick_location'] === 'player-board'));
+            if ($onBoard > 3) {
+                $failures[] = "T11: player {$pId} has {$onBoard} tricks on the player board (3 slots)";
             }
         }
 

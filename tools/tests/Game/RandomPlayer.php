@@ -98,7 +98,7 @@ final class RandomPlayer
             S::ST_TAKE_COINS              => $this->one('actTakeCoins', 'coins', $args['availableCoins'], $args),
             S::ST_REROLL_DIE              => $this->rerollDie($args),
             S::ST_SET_DIE                 => $this->setDie($args),
-            S::ST_BUY_COMPONENTS          => $this->buyComponents($args),
+            S::ST_BUY_COMPONENTS          => $this->buyComponents($args, (int) $datas['players'][$playerId]['coins']),
             S::ST_ORDER_COMPONENT         => $this->orderComponent($args),
             S::ST_QUICK_ORDER_COMPONENT   => $this->one('actQuickOrderComponents', 'componentType', $args['availableComponents'], $args),
             S::ST_MOVE_COMPONENTS         => $this->moveComponents($args),
@@ -205,18 +205,17 @@ final class RandomPlayer
     }
 
     /**
-     * As BuyComponents.ts, but only what the server takes: a component, a
-     * location, a count up to `max` (the client offers up to `maxWithBargain`,
-     * and the server refuses anything past `max`), and a bargain from 0 to
-     * min(AP, total cost - 1) (rules: "You may never decrease the total price
-     * to 0").
+     * As BuyComponents.ts: a component, a location, a count up to
+     * `maxWithBargain`, and a bargain up to min(AP, total cost - 1) (rules:
+     * "You may never decrease the total price to 0"), at least what the
+     * player's Coins fall short of the total.
      */
-    private function buyComponents(array $args): array
+    private function buyComponents(array $args, int $coins): array
     {
         $options = [];
         foreach ($args['availableComponents'] as $component => $locations) {
             foreach ($locations as $locationId => $loc) {
-                if ((int) $loc['max'] >= 1) {
+                if ((int) $loc['maxWithBargain'] >= 1) {
                     $options[] = [$component, (string) $locationId, $loc];
                 }
             }
@@ -225,9 +224,9 @@ final class RandomPlayer
             return $this->skipOrDeadEnd('Buy components with nothing to buy', $args);
         }
         [$component, $locationId, $loc] = $this->pick($options);
-        $count   = $this->random->getInt(1, (int) $loc['max']);
+        $count   = $this->random->getInt(1, (int) $loc['maxWithBargain']);
         $total   = (int) $loc['effectiveCost'] * $count;
-        $bargain = $this->random->getInt(0, max(0, min((int) $args['remainingActionPoints'], $total - 1)));
+        $bargain = $this->random->getInt(max(0, $total - $coins), max(0, min((int) $args['remainingActionPoints'], $total - 1)));
 
         return ['action' => 'actBuyComponents', 'args' => ['component' => $component, 'locationId' => $locationId, 'count' => $count, 'bargain' => $bargain]];
     }
